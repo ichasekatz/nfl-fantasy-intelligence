@@ -64,27 +64,26 @@ export default function MarketMovementPage() {
       groups[key] = groups[key] ?? [];
       groups[key].push(s);
     }
-    return Object.entries(groups)
-      .map(([key, snaps]) => {
-        const [player_id, stat_col] = key.split("|||");
-        const sorted = [...snaps].sort((a, b) => a.snapshot_at.localeCompare(b.snapshot_at));
-        const probs = sorted.map((s) => s.prob_over).filter((p): p is number => p != null);
-        if (probs.length === 0) return null;
-        const min_prob = Math.min(...probs);
-        const max_prob = Math.max(...probs);
-        return {
-          player_id,
-          stat_col,
-          n_snapshots: snaps.length,
-          min_prob,
-          max_prob,
-          prob_range: max_prob - min_prob,
-          latest_prob: probs[probs.length - 1] ?? null,
-          probs,
-        };
-      })
-      .filter((r): r is MovementRow => r != null)
-      .sort((a, b) => b.prob_range - a.prob_range);
+    const result: MovementRow[] = [];
+    for (const [key, groupSnaps] of Object.entries(groups)) {
+      const [player_id, stat_col] = key.split("|||");
+      const sorted = [...groupSnaps].sort((a, b) => a.snapshot_at.localeCompare(b.snapshot_at));
+      const probs = sorted.map((s) => s.prob_over).filter((p): p is number => p != null);
+      if (probs.length === 0) continue;
+      const min_prob = Math.min(...probs);
+      const max_prob = Math.max(...probs);
+      result.push({
+        player_id,
+        stat_col,
+        n_snapshots: groupSnaps.length,
+        min_prob,
+        max_prob,
+        prob_range: max_prob - min_prob,
+        latest_prob: probs[probs.length - 1] ?? null,
+        probs,
+      });
+    }
+    return result.sort((a, b) => b.prob_range - a.prob_range);
   }, [data]);
 
   const filtered = statFilter
