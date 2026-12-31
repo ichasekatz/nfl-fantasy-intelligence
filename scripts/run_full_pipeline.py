@@ -54,18 +54,21 @@ def _build_features(
     weekly_stats: pl.DataFrame,
     position: str,
     include_opponent_features: bool = True,
+    include_schedule_features: bool = True,
 ) -> tuple[pl.DataFrame, list[str]]:
-    """Build feature matrix for one position, including opponent context.
+    """Build feature matrix for one position, including opponent and schedule context.
 
     Args:
         weekly_stats (pl.DataFrame): Full standardized multi-season stats (all positions).
         position (str): One of QB/RB/WR/TE.
         include_opponent_features (bool): Whether to add defensive matchup features.
+        include_schedule_features (bool): Whether to add rest/home/spread/weather features.
 
     Returns:
         Tuple of (training_df, feature_col_names).
     """
     from nfl_intelligence.matchups.opponent_features import compute_points_allowed_rolling, join_opponent_features
+    from nfl_intelligence.schedule.features import ScheduleFeatureEngine
 
     pos_stats = weekly_stats.filter(pl.col("position") == position)
     logger.info("Position {}: {} player-weeks before feature build", position, len(pos_stats))
@@ -80,6 +83,14 @@ def _build_features(
             df = join_opponent_features(df, opp_feats)
             logger.info("Joined opponent features for {}", position)
 
+    # Join schedule context features (rest days, home/away, spread, weather)
+    if include_schedule_features:
+        try:
+            sched_engine = ScheduleFeatureEngine()
+            df = sched_engine.join_to_players(df, team_col="team")
+        except Exception as exc:
+            logger.warning("Schedule feature join failed ({}); skipping", exc)
+
     feature_cols = [
         c for c in df.columns
         if any(
@@ -90,6 +101,7 @@ def _build_features(
                 "pts_allowed_to_",
             ]
         )
+        or c in ("is_home", "rest_days", "spread_line", "total_line", "temp", "wind")
     ]
     logger.info("Feature matrix: {} rows × {} features", len(df), len(feature_cols))
     return df, feature_cols

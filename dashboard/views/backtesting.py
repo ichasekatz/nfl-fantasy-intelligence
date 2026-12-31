@@ -61,42 +61,68 @@ def render() -> None:
 
     st.divider()
 
-    # ── radar chart: EWM vs LightGBM ────────────────────────────────
+    # ── radar chart: all models ───────────────────────────────────────
     if "spearman_rho" in df.columns and len(sel_pos) == 1:
-        st.subheader("EWM vs LightGBM — Radar")
-        ewm = df.filter(pl.col("model") == "ewm_recent")
-        lgbm = df.filter(pl.col("model") == "lightgbm")
-        if len(ewm) > 0 and len(lgbm) > 0:
-            radar_metrics = ["mae", "rmse", "spearman_rho", "pairwise_accuracy"]
-            radar_metrics = [m for m in radar_metrics if m in ewm.columns]
-
-            ewm_vals = [ewm[m].mean() for m in radar_metrics]
-            lgbm_vals = [lgbm[m].mean() for m in radar_metrics]
-
-            # Normalize: for MAE/RMSE, invert so higher = better for all
-            norm_ewm = []
-            norm_lgbm = []
+        st.subheader("Model Comparison — Radar")
+        radar_metrics = ["mae", "rmse", "spearman_rho", "pairwise_accuracy"]
+        radar_metrics = [m for m in radar_metrics if m in df.columns]
+        model_colors = {
+            "ewm_recent": "#FF6B35",
+            "lightgbm": "#4ECDC4",
+            "ensemble_ewm_lgbm": "#A8E063",
+            "historical_mean": "#888888",
+        }
+        fig = go.Figure()
+        for model_name, color in model_colors.items():
+            m_df = df.filter(pl.col("model") == model_name)
+            if len(m_df) == 0:
+                continue
+            vals = [m_df[m].mean() for m in radar_metrics]
+            norm_vals = []
             for i, m in enumerate(radar_metrics):
+                all_vals = [df.filter(pl.col("model") == n)[m].mean() for n in model_colors if len(df.filter(pl.col("model") == n)) > 0]
+                ref_max = max(all_vals) if all_vals else 1.0
                 if m in ("mae", "rmse"):
-                    max_v = max(ewm_vals[i], lgbm_vals[i]) or 1
-                    norm_ewm.append(1.0 - ewm_vals[i] / max_v)
-                    norm_lgbm.append(1.0 - lgbm_vals[i] / max_v)
+                    norm_vals.append(1.0 - (vals[i] or 0) / (ref_max or 1))
                 else:
-                    norm_ewm.append(ewm_vals[i] or 0)
-                    norm_lgbm.append(lgbm_vals[i] or 0)
+                    norm_vals.append((vals[i] or 0))
+            fig.add_trace(go.Scatterpolar(
+                r=norm_vals + [norm_vals[0]],
+                theta=radar_metrics + [radar_metrics[0]],
+                fill="toself",
+                name=model_name,
+                line_color=color,
+            ))
+        fig.update_layout(
+            polar=dict(bgcolor="#1A1F2E", radialaxis=dict(visible=True)),
+            paper_bgcolor="#0D1117",
+            font_color="#E8EAF0",
+            legend_bgcolor="#1A1F2E",
+        )
+        st.plotly_chart(fig, use_container_width=True)
 
-            fig = go.Figure()
-            fig.add_trace(go.Scatterpolar(r=norm_ewm + [norm_ewm[0]], theta=radar_metrics + [radar_metrics[0]],
-                                          fill="toself", name="EWM", line_color="#FF6B35"))
-            fig.add_trace(go.Scatterpolar(r=norm_lgbm + [norm_lgbm[0]], theta=radar_metrics + [radar_metrics[0]],
-                                          fill="toself", name="LightGBM", line_color="#4ECDC4"))
-            fig.update_layout(
-                polar=dict(bgcolor="#1A1F2E", radialaxis=dict(visible=True)),
-                paper_bgcolor="#0D1117",
-                font_color="#E8EAF0",
-                legend_bgcolor="#1A1F2E",
-            )
-            st.plotly_chart(fig, use_container_width=True)
+    # ── MAE bar chart ─────────────────────────────────────────────────
+    if "mae" in df.columns:
+        st.subheader("MAE by Position and Model")
+        bar_df = df.select([c for c in ["position", "model", "mae"] if c in df.columns]).to_pandas()
+        bar_df = bar_df[bar_df["model"] != "historical_mean"]
+        fig_bar = px.bar(
+            bar_df,
+            x="position", y="mae", color="model",
+            barmode="group",
+            color_discrete_map={
+                "ewm_recent": "#FF6B35",
+                "lightgbm": "#4ECDC4",
+                "ensemble_ewm_lgbm": "#A8E063",
+            },
+        )
+        fig_bar.update_layout(
+            paper_bgcolor="#0D1117",
+            plot_bgcolor="#1A1F2E",
+            font_color="#E8EAF0",
+            yaxis_title="MAE (lower = better)",
+        )
+        st.plotly_chart(fig_bar, use_container_width=True)
 
     st.divider()
 
