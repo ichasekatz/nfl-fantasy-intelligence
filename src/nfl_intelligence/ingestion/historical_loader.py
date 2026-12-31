@@ -18,7 +18,7 @@ Schema versioning:
 
 from __future__ import annotations
 
-from datetime import datetime
+import datetime as _dt
 from pathlib import Path
 
 import polars as pl
@@ -43,7 +43,7 @@ def _discover_available_seasons() -> list[int]:
 
     available = []
     # Probe in reverse (most recent → oldest) to fail fast when data ends
-    for season in range(datetime.utcnow().year, _EARLIEST_SEASON - 1, -1):
+    for season in range(_dt.datetime.now(_dt.timezone.utc).year, _EARLIEST_SEASON - 1, -1):
         try:
             df = nfl.import_weekly_data([season])
             if df is not None and len(df) > 0:
@@ -85,14 +85,14 @@ def _fetch_season(season: int) -> pl.DataFrame | None:
     """
     try:
         import nfl_data_py as nfl  # type: ignore[import]
-        from nfl_intelligence.ingestion.standardize import standardize_weekly_stats
+        from nfl_intelligence.ingestion.standardizer import DataStandardizer
         raw_pd = nfl.import_weekly_data([season])
         if raw_pd is None or len(raw_pd) == 0:
             return None
-        df = standardize_weekly_stats(pl.from_pandas(raw_pd))
+        df = DataStandardizer().standardize_weekly_stats(pl.from_pandas(raw_pd))
         # Tag with download timestamp for point-in-time correctness
         df = df.with_columns(
-            pl.lit(datetime.utcnow().isoformat()).alias("fetched_at")
+            pl.lit(_dt.datetime.now(_dt.timezone.utc).isoformat()).alias("fetched_at")
         )
         logger.info("Fetched season {}: {} rows", season, len(df))
         return df
