@@ -1,6 +1,15 @@
-"""Weather context features.
+"""Weather context features and impact modeling."""
 
-Weather data (temp, wind, precipitation) is provided by the schedule module
-via nflverse games.csv. Import ScheduleFeatureEngine from nfl_intelligence.schedule
-to get temp and wind columns joined onto player-week rows.
-"""
+from nfl_intelligence.weather.impact import (
+    WeatherAdjustment,
+    WeatherConditions,
+    apply_weather_to_projection,
+    compute_weather_adjustment,
+)
+
+__all__ = [
+    "WeatherAdjustment",
+    "WeatherConditions",
+    "apply_weather_to_projection",
+    "compute_weather_adjustment",
+]
