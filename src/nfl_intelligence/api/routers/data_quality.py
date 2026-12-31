@@ -133,3 +133,65 @@ async def get_coverage_matrix(
     matrix = probe_coverage(start_season=start_season, end_season=end_season, verify=False)
     rows = build_coverage_report(matrix)
     return [CoverageMatrixRow(**r) for r in rows]
+
+
+class CoverageTendencyRow(BaseModel):
+    team: str
+    season: int
+    weeks_observed: int
+    zone_fraction: float
+    blitz_rate: float
+    pressure_rate: float
+    yards_per_target_allowed: float
+    completion_pct_allowed: float
+    air_yards_fraction: float
+    coverage_label: str
+    is_zone_heavy: bool
+    is_blitz_heavy: bool
+    is_pass_friendly: bool
+
+
+@router.get("/coverage-tendency", response_model=list[CoverageTendencyRow])
+async def get_coverage_tendency(
+    season: Annotated[int, Query(ge=2016, le=2030)] = 2023,
+    week_cutoff: Annotated[int | None, Query(ge=1, le=22)] = None,
+) -> list[CoverageTendencyRow]:
+    """Classify each team's defensive coverage tendency (zone vs man).
+
+    Derives zone/man/blitz classification from box-score proxy signals:
+    air yards fraction, completion percentage allowed, yards per attempt.
+
+    No look-ahead: when week_cutoff is provided, only uses data before that week.
+
+    Args:
+        season: NFL season year.
+        week_cutoff: Exclude games from this week onward (for in-season use).
+    """
+    import polars as pl
+    from nfl_intelligence.defensive_schemes.features import classify_coverage_tendency
+
+    cache = processed_dir / "standardized_weekly_stats.parquet"
+    if not cache.exists():
+        return []
+
+    df = pl.read_parquet(str(cache))
+    result = classify_coverage_tendency(df, season=season, week_cutoff=week_cutoff)
+
+    return [
+        CoverageTendencyRow(
+            team=ct.team,
+            season=ct.season,
+            weeks_observed=ct.weeks_observed,
+            zone_fraction=round(ct.zone_fraction, 4),
+            blitz_rate=round(ct.blitz_rate, 4),
+            pressure_rate=round(ct.pressure_rate, 4),
+            yards_per_target_allowed=round(ct.yards_per_target_allowed, 4),
+            completion_pct_allowed=round(ct.completion_pct_allowed, 4),
+            air_yards_fraction=round(ct.air_yards_fraction, 4),
+            coverage_label=ct.coverage_label,
+            is_zone_heavy=ct.is_zone_heavy,
+            is_blitz_heavy=ct.is_blitz_heavy,
+            is_pass_friendly=ct.is_pass_friendly,
+        )
+        for ct in sorted(result.values(), key=lambda x: x.team)
+    ]
