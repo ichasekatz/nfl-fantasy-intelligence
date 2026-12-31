@@ -30,6 +30,7 @@ from nfl_intelligence.api.routers import (
     markets as markets_router,
     paper_trading,
     calibration as calibration_router,
+    refresh as refresh_router,
 )
 
 app = FastAPI(
@@ -64,6 +65,7 @@ app.include_router(threshold.router)
 app.include_router(markets_router.router)
 app.include_router(paper_trading.router)
 app.include_router(calibration_router.router)
+app.include_router(refresh_router.router)
 
 import os as _os
 

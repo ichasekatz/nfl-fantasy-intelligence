@@ -18,3 +18,19 @@ services:
         value: "1"
     healthCheckPath: /health
     autoDeploy: true
+
+  # Weekly data refresh cron job — fires every Tuesday at 6am UTC (day after MNF)
+  # Requires Starter plan or higher for cron services
+  - type: cron
+    name: nfl-weekly-refresh
+    runtime: docker
+    dockerfilePath: ./Dockerfile.api
+    schedule: "0 6 * * 2"  # Tuesday 06:00 UTC
+    command: "uv run python -c \"import httpx; httpx.post('http://localhost:8000/refresh/weekly-stats', json={}, timeout=300)\""
+    envVars:
+      - key: DATA_DIR
+        value: /app/data
+      - key: REPORTS_DIR
+        value: /app/reports
+      - key: PYTHONUNBUFFERED
+        value: "1"
