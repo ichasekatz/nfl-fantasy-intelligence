@@ -81,3 +81,38 @@ class TestPaperTradingRoutes:
     def test_paper_signals_endpoint(self):
         resp = client.get("/paper-trading/signals")
         assert resp.status_code in {200, 404, 422}
+
+
+class TestDistributionsRoutes:
+    def test_families_responds(self):
+        resp = client.get("/distributions/families")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert isinstance(body, (list, dict))
+        assert len(body) > 0
+
+    def test_player_distribution_missing_params(self):
+        resp = client.get("/distributions/player")
+        assert resp.status_code == 422  # player_id required
+
+
+class TestCalibrationRoutes:
+    def test_conformal_needs_data(self):
+        resp = client.get("/calibration/conformal?position=QB&stat_col=passing_yards&season=2023")
+        assert resp.status_code in {200, 404, 422}
+
+    def test_reliability_needs_data(self):
+        resp = client.get("/calibration/reliability?position=QB&stat_col=passing_yards")
+        assert resp.status_code in {200, 404, 422}
+
+
+class TestThresholdRoutes:
+    def test_threshold_endpoint(self):
+        resp = client.get("/threshold")
+        assert resp.status_code in {200, 404, 422}
+
+
+class TestReportsRoutes:
+    def test_reports_list_responds(self):
+        resp = client.get("/reports")
+        assert resp.status_code in {200, 404}
