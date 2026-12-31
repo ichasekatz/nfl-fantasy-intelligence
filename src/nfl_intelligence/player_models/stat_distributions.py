@@ -34,6 +34,106 @@ from scipy import stats as scipy_stats  # type: ignore[import]
 from nfl_intelligence.forecasting.lgbm_model import LightGBMForecaster
 
 
+# ---------------------------------------------------------------------------
+# Discrete distribution helpers (NB and ZIP)
+# ---------------------------------------------------------------------------
+
+
+def fit_negative_binomial(values: np.ndarray) -> tuple[float, float]:
+    """Fit Negative Binomial (r, p) via method of moments.
+
+    Args:
+        values: Non-negative integer observations.
+
+    Returns:
+        (r, p) where r is the number of successes and p is success probability.
+        P(X=k) = C(k+r-1, k) * p^r * (1-p)^k
+    """
+    vals = values[values >= 0]
+    if len(vals) < 2:
+        return 1.0, 0.5
+    m = float(vals.mean())
+    v = max(float(vals.var()), 1e-6)
+    if v <= m:
+        # Poisson (variance = mean)
+        return max(m, 1.0), 0.5
+    # NB MOM: r = m^2 / (v - m), p = m / v
+    r = m**2 / (v - m)
+    p = m / v
+    return max(r, 0.1), min(max(p, 0.001), 0.999)
+
+
+def fit_zip(values: np.ndarray) -> tuple[float, float]:
+    """Fit Zero-Inflated Poisson via simple EM approximation.
+
+    Args:
+        values: Non-negative integer observations (many zeros expected).
+
+    Returns:
+        (lambda_, pi) where pi = zero-inflation probability and
+        lambda_ = Poisson rate for non-structural zeros.
+    """
+    vals = values[values >= 0].astype(float)
+    if len(vals) < 5:
+        return 1.0, 0.5
+
+    n_zeros = float((vals == 0).sum())
+    n = len(vals)
+    m = float(vals.mean())
+
+    # Initial estimate: pi via excess zeros
+    poisson_zero_prob = np.exp(-m) if m > 0 else 1.0
+    excess_zero_rate = max(0, (n_zeros / n - poisson_zero_prob) / (1 - poisson_zero_prob + 1e-9))
+    pi = min(excess_zero_rate, 0.95)
+
+    # Simple EM: 2 iterations
+    for _ in range(2):
+        # E-step: posterior prob structural zero given observed zero
+        pz_struct = pi / (pi + (1 - pi) * np.exp(-m) + 1e-9)
+        # M-step
+        effective_zeros = pz_struct * n_zeros
+        pi = effective_zeros / n
+        lambda_ = vals.sum() / max(n - effective_zeros, 1)
+
+    return max(float(lambda_), 0.01), min(max(float(pi), 0.0), 0.95)
+
+
+def nb_prob_at_least(k: int, r: float, p: float) -> float:
+    """P(NB(r,p) >= k) using scipy.
+
+    Args:
+        k: Minimum count.
+        r: Shape parameter.
+        p: Success probability.
+
+    Returns:
+        Probability.
+    """
+    if k <= 0:
+        return 1.0
+    return float(1 - scipy_stats.nbinom.cdf(k - 1, n=r, p=p))
+
+
+def zip_prob_at_least(k: int, lambda_: float, pi: float) -> float:
+    """P(ZIP(lambda, pi) >= k).
+
+    Args:
+        k: Minimum count.
+        lambda_: Poisson rate.
+        pi: Zero-inflation probability.
+
+    Returns:
+        Probability.
+    """
+    if k <= 0:
+        return 1.0
+    if k == 1:
+        # P(X >= 1) = (1 - pi) * P(Pois(lambda) >= 1)
+        return (1 - pi) * (1 - np.exp(-lambda_))
+    # P(X >= k) = (1 - pi) * P(Pois(lambda) >= k)
+    return float((1 - pi) * scipy_stats.poisson.sf(k - 1, mu=lambda_))
+
+
 class StatFamily(str, Enum):
     """Statistical distribution family for a given outcome."""
 
@@ -222,10 +322,18 @@ class StatDistributionModel:
         p75 = mean_pred + 0.674 * sigma
         median = mean_pred  # approximation; exact median ≈ mean for near-symmetric distributions
 
-        # Zero probability approximation (from mixture with zero mass)
-        if self.family in (StatFamily.zero_inflated_count, StatFamily.count):
-            # Fraction of training data that was zero (simple count)
-            prob_zero = np.where(mean_pred <= 0.05, 0.9, np.maximum(0, 1 - mean_pred / (mean_pred + sigma)))
+        # Fit discrete distribution params from residual distribution shape
+        if self.family == StatFamily.zero_inflated_count:
+            # Use ZIP for TD-like stats: estimate from p10/p90 spread
+            # (training values not stored; approximate from quantile spread)
+            lambda_arr = np.maximum(mean_pred, 0.01)
+            pi_arr = np.maximum(0, 1 - mean_pred / (mean_pred + sigma + 1e-6))
+            prob_zero = pi_arr + (1 - pi_arr) * np.exp(-lambda_arr)
+        elif self.family == StatFamily.count:
+            # Negative Binomial for counts: prob_zero from NB(r, p)
+            r_arr = np.maximum(mean_pred**2 / (np.maximum(sigma**2 - mean_pred, 0.1)), 0.5)
+            p_arr = np.minimum(mean_pred / (sigma**2 + 1e-6), 0.999)
+            prob_zero = scipy_stats.nbinom.pmf(0, n=r_arr, p=p_arr)
         else:
             prob_zero = np.zeros(len(mean_pred))
 
@@ -233,9 +341,16 @@ class StatDistributionModel:
         for i in range(len(X)):
             tp: dict[float, float] = {}
             if thresholds:
-                s = max(sigma[i], 1e-6)
                 for t in thresholds:
-                    tp[t] = float(1 - scipy_stats.norm.cdf(t, loc=mean_pred[i], scale=s))
+                    if self.family == StatFamily.zero_inflated_count:
+                        k = max(int(np.ceil(t)), 1)
+                        tp[t] = zip_prob_at_least(k, float(lambda_arr[i]), float(pi_arr[i]))
+                    elif self.family == StatFamily.count:
+                        k = max(int(np.ceil(t)), 1)
+                        tp[t] = nb_prob_at_least(k, float(r_arr[i]), float(p_arr[i]))
+                    else:
+                        s = max(sigma[i], 1e-6)
+                        tp[t] = float(1 - scipy_stats.norm.cdf(t, loc=mean_pred[i], scale=s))
 
             results.append(PredictionDistribution(
                 mean=float(mean_pred[i]),

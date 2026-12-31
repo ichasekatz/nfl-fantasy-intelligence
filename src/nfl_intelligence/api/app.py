@@ -177,8 +177,6 @@ def _load_features_for_week(position: str, season: int, week: int) -> Any:
     Raises:
         HTTPException: If data is unavailable.
     """
-    import sys
-    sys.path.insert(0, str(_repo_root / "src"))
     import polars as pl
     from nfl_intelligence.ingestion import NflverseIngester, NflverseStandardizer
     from nfl_intelligence.feature_store.temporal_features import TemporalFeatureEngine

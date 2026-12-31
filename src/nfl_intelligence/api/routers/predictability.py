@@ -158,3 +158,99 @@ async def get_predictability_heatmap(
         stat_col=stat_col,
         context_dim=context_dim,
     )
+
+
+# ── Prediction history ────────────────────────────────────────────────────────
+
+
+class PredHistoryRow(BaseModel):
+    player_name: str
+    position: str
+    season: int
+    week: int
+    stat_col: str
+    predicted: float
+    actual: float
+    error: float
+    abs_error: float
+    model: str
+
+
+class PredHistoryResponse(BaseModel):
+    rows: list[PredHistoryRow]
+    mae: float
+    bias: float
+    n: int
+
+
+@router.get("/history", response_model=PredHistoryResponse)
+async def get_prediction_history(
+    position: Annotated[str, Query(description="Position filter (QB/RB/WR/TE or empty for all)")] = "",
+    stat_col: Annotated[str, Query(description="Stat column")] = "fantasy_points_hppr",
+    season: Annotated[int | None, Query(description="Season filter")] = None,
+    limit: Annotated[int, Query(ge=1, le=5000)] = 500,
+) -> PredHistoryResponse:
+    """Return walk-forward prediction history rows.
+
+    Args:
+        position: Optional position filter.
+        stat_col: Stat column to filter on.
+        season: Optional season filter.
+        limit: Maximum rows to return.
+    """
+    import polars as pl
+
+    cache = processed_dir / "prediction_history.parquet"
+    if not cache.exists():
+        return PredHistoryResponse(rows=[], mae=0.0, bias=0.0, n=0)
+
+    df = pl.read_parquet(str(cache))
+
+    if position:
+        df = df.filter(pl.col("position") == position)
+    if season is not None:
+        df = df.filter(pl.col("season") == season)
+    if stat_col in df.columns:
+        # If stat_col is a column selector, filter to rows for that stat
+        if "stat_col" in df.columns:
+            df = df.filter(pl.col("stat_col") == stat_col)
+
+    if len(df) == 0:
+        return PredHistoryResponse(rows=[], mae=0.0, bias=0.0, n=0)
+
+    actual_col = "actual" if "actual" in df.columns else stat_col
+    pred_col = "predicted" if "predicted" in df.columns else None
+
+    if pred_col is None or actual_col not in df.columns:
+        return PredHistoryResponse(rows=[], mae=0.0, bias=0.0, n=0)
+
+    df = df.with_columns([
+        (pl.col(pred_col) - pl.col(actual_col)).alias("error"),
+        (pl.col(pred_col) - pl.col(actual_col)).abs().alias("abs_error"),
+    ])
+
+    mae = float(df["abs_error"].mean() or 0)
+    bias = float(df["error"].mean() or 0)
+    n = len(df)
+
+    name_col = "player_display_name" if "player_display_name" in df.columns else "player_name"
+    model_col = "model" if "model" in df.columns else None
+
+    rows = []
+    for row in df.head(limit).to_dicts():
+        rows.append(
+            PredHistoryRow(
+                player_name=str(row.get(name_col) or ""),
+                position=str(row.get("position") or ""),
+                season=int(row.get("season") or 0),
+                week=int(row.get("week") or 0),
+                stat_col=str(row.get("stat_col") or stat_col),
+                predicted=float(row.get(pred_col) or 0),
+                actual=float(row.get(actual_col) or 0),
+                error=float(row.get("error") or 0),
+                abs_error=float(row.get("abs_error") or 0),
+                model=str(row.get(model_col) or "ewm") if model_col else "ewm",
+            )
+        )
+
+    return PredHistoryResponse(rows=rows, mae=round(mae, 4), bias=round(bias, 4), n=n)

@@ -2,32 +2,38 @@ FROM python:3.13-slim
 
 WORKDIR /app
 
-# Install system dependencies
+# System deps
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Install uv
-RUN pip install uv
+# Install uv via pip (fastest for Docker layer caching)
+RUN pip install --no-cache-dir uv
 
-# Copy dependency files
+# Step 1: install third-party deps only (cached layer — no source copy needed)
+# --no-install-project skips building/installing the local nfl-intelligence package
+# This layer re-runs only when pyproject.toml or uv.lock changes
 COPY pyproject.toml uv.lock ./
-RUN uv sync --no-dev
+RUN uv sync --no-dev --no-install-project --locked
 
-# Copy source
+# Step 2: copy the files Hatchling needs to build the local package
+COPY README.md ./
 COPY src/ ./src/
 COPY configs/ ./configs/
 
-# Data directory (mounted as persistent volume in production)
+# Step 3: install the local project (now that README.md and src/ are present)
+RUN uv sync --no-dev --locked
+
+# Data directory (mounted as persistent volume on Render)
 RUN mkdir -p /app/data/processed /app/data/raw /app/reports/generated
 
-ENV PYTHONPATH=/app/src
 ENV DATA_DIR=/app/data
 ENV REPORTS_DIR=/app/reports
+ENV PYTHONUNBUFFERED=1
 
 EXPOSE 8000
 
-HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
   CMD curl -f http://localhost:8000/health || exit 1
 
 CMD ["uv", "run", "uvicorn", "nfl_intelligence.api.app:app", \
