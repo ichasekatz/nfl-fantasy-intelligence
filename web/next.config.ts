@@ -2,8 +2,6 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  cacheComponents: true,
-  partialPrefetching: true,
   // Allow images from any external source (player headshots, etc.)
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**" }],

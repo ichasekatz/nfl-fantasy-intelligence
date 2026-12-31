@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 import Sidebar from "@/components/Sidebar";
 import QueryProvider from "@/components/QueryProvider";
@@ -28,7 +29,9 @@ export default function RootLayout({
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body className="flex h-screen overflow-hidden">
         <QueryProvider>
-          <Sidebar />
+          <Suspense fallback={<div style={{ width: 224 }} />}>
+            <Sidebar />
+          </Suspense>
           <main className="flex-1 overflow-y-auto bg-[var(--bg-primary)]">
             {children}
           </main>
