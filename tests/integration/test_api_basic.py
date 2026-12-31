@@ -178,6 +178,45 @@ class TestGameContextEndpoints:
         assert body["weather_impact_level"] == "none"
 
 
+class TestAdjustedProjectionEndpoint:
+    def test_adjusted_projection_returns_200(self):
+        resp = client.post(
+            "/projections/adjusted-projection",
+            json={
+                "player_id": "P01",
+                "position": "WR",
+                "base_projection": 15.0,
+                "team": "KC",
+                "opponent": "LV",
+                "point_spread": -7.0,
+                "injury_designation": "questionable",
+            },
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "adjusted_projection" in body
+        assert "multipliers" in body
+        assert "total_multiplier" in body
+
+    def test_out_designation_zeroes_projection(self):
+        resp = client.post(
+            "/projections/adjusted-projection",
+            json={"player_id": "P01", "position": "WR", "base_projection": 20.0, "injury_designation": "out"},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert abs(body["adjusted_projection"]) < 0.01
+
+    def test_dome_weather_multiplier(self):
+        resp = client.post(
+            "/projections/adjusted-projection",
+            json={"player_id": "P01", "position": "QB", "base_projection": 20.0, "is_dome": True},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["multipliers"]["weather"] == pytest.approx(1.0)
+
+
 class TestWeeklySummaryReport:
     def test_weekly_summary_returns_200(self):
         resp = client.get("/reports/weekly-summary?season=2024&week=10")

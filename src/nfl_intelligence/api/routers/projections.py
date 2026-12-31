@@ -187,6 +187,79 @@ async def get_game_script(
     )
 
 
+class ContextAdjustedProjectionRequest(BaseModel):
+    player_id: str
+    position: str
+    base_projection: float
+    team: str = ""
+    opponent: str = ""
+    point_spread: float = 0.0
+    temperature_f: float = 70.0
+    wind_mph: float = 0.0
+    is_dome: bool = False
+    is_raining: bool = False
+    is_snowing: bool = False
+    injury_designation: str = "full"
+    season: int = 2024
+    week: int = 1
+
+
+class ContextAdjustedProjectionResponse(BaseModel):
+    player_id: str
+    position: str
+    base_projection: float
+    adjusted_projection: float
+    play_probability: float
+    multipliers: dict[str, float]
+    total_multiplier: float
+
+
+@router.post("/adjusted-projection", response_model=ContextAdjustedProjectionResponse)
+async def get_adjusted_projection(req: ContextAdjustedProjectionRequest) -> ContextAdjustedProjectionResponse:
+    """Apply all context adjustments to a base EWM projection.
+
+    Combines game-script, weather, and availability (injury) factors
+    into a single adjusted projection for research and display.
+
+    This is a pure-computation endpoint — no live data, no orders.
+
+    Args:
+        req: Player, position, base projection, and game context fields.
+    """
+    from nfl_intelligence.forecasting.context_pipeline import (
+        ContextAdjustmentPipeline,
+        GameContext,
+        WeatherContext,
+    )
+
+    pipeline = ContextAdjustmentPipeline()
+    ctx = GameContext(
+        team=req.team,
+        opponent=req.opponent,
+        point_spread=req.point_spread,
+        weather=WeatherContext(
+            temperature_f=req.temperature_f,
+            wind_mph=req.wind_mph,
+            is_dome=req.is_dome,
+            is_raining=req.is_raining,
+            is_snowing=req.is_snowing,
+        ),
+        injury_designation=req.injury_designation,
+        season=req.season,
+        week=req.week,
+    )
+    result = pipeline.adjust(req.player_id, req.position, req.base_projection, ctx)
+    return ContextAdjustedProjectionResponse(
+        player_id=result.player_id,
+        position=result.position,
+        base_projection=result.base_projection,
+        adjusted_projection=result.adjusted_projection,
+        play_probability=result.play_probability,
+        multipliers=result.multipliers,
+        total_multiplier=round(result.total_multiplier(), 4),
+    )
+
+
 class GameContextResponse(BaseModel):
     team: str
     opponent: str
