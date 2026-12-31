@@ -50,6 +50,7 @@ const NAV_SECTIONS = [
     label: "Research",
     items: [
       { href: "/model-performance", label: "Model Performance", icon: "🔬" },
+      { href: "/calibration", label: "Calibration Lab", icon: "📐" },
       { href: "/historical", label: "Historical Data", icon: "🗄️" },
       { href: "/experiments", label: "Experiments", icon: "🧪" },
     ],

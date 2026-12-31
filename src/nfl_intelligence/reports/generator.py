@@ -281,3 +281,38 @@ class ReportGenerator:
         md += _df_to_markdown(discrepancies)
 
         return self._write("market_research_report", html, md, discrepancies)
+
+    def generate_calibration_report(
+        self,
+        calibration_rows: list[dict],
+        title: str = "Prediction Calibration Report",
+    ) -> dict[str, Path]:
+        """Generate calibration / coverage report across positions and stat columns.
+
+        Args:
+            calibration_rows: List of dicts with keys: position, stat_col,
+                alpha, nominal_coverage, empirical_coverage, avg_width, q_hat,
+                coverage_error, n_points.
+            title: Report title.
+
+        Returns:
+            Dict with 'html', 'md', 'csv' Path keys.
+        """
+        if not calibration_rows:
+            return {}
+
+        df = pl.DataFrame(calibration_rows)
+        num_cols = [c for c in df.columns if df[c].dtype in (pl.Float64, pl.Float32, pl.Int64, pl.Int32, pl.UInt32)]
+
+        html = _TEMPLATE_HEAD.format(title=title, ts=_now_str())
+        html += "<p>Empirical coverage of prediction intervals across positions and stat categories.</p>"
+        html += "<p class='warn'>A well-calibrated 90% interval should contain the true value ~90% of the time.</p>"
+        html += "<h2>Coverage by Position / Stat</h2>"
+        html += _df_to_html(df, num_cols=num_cols)
+        html += _TEMPLATE_FOOT
+
+        md = f"# {title}\n\n_Generated {_now_str()}_\n\n"
+        md += "> Well-calibrated 90% intervals contain the true value ≥90% of the time.\n\n"
+        md += _df_to_markdown(df)
+
+        return self._write("calibration_report", html, md, df)
