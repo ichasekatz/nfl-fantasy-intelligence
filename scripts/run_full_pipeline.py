@@ -24,6 +24,7 @@ sys.path.insert(0, str(_repo_root / "src"))
 import polars as pl
 from loguru import logger
 
+from nfl_intelligence.ensembles import WeightedAverageEnsemble
 from nfl_intelligence.evaluation import WalkForwardBacktester, generate_walk_forward_splits
 from nfl_intelligence.feature_store.temporal_features import TemporalFeatureEngine
 from nfl_intelligence.forecasting import ExponentiallyWeightedBaseline, HistoricalMeanBaseline
@@ -52,21 +53,32 @@ _position_top_ns: dict[str, list[int]] = {
 def _build_features(
     weekly_stats: pl.DataFrame,
     position: str,
+    include_opponent_features: bool = True,
 ) -> tuple[pl.DataFrame, list[str]]:
-    """Build feature matrix for one position.
+    """Build feature matrix for one position, including opponent context.
 
     Args:
-        weekly_stats (pl.DataFrame): Full standardized multi-season stats.
+        weekly_stats (pl.DataFrame): Full standardized multi-season stats (all positions).
         position (str): One of QB/RB/WR/TE.
+        include_opponent_features (bool): Whether to add defensive matchup features.
 
     Returns:
         Tuple of (training_df, feature_col_names).
     """
+    from nfl_intelligence.matchups.opponent_features import compute_points_allowed_rolling, join_opponent_features
+
     pos_stats = weekly_stats.filter(pl.col("position") == position)
     logger.info("Position {}: {} player-weeks before feature build", position, len(pos_stats))
 
     engine = TemporalFeatureEngine(pos_stats)
     df = engine.build_training_dataset()
+
+    # Join opponent defensive strength features
+    if include_opponent_features and "opponent_team" in weekly_stats.columns:
+        opp_feats = compute_points_allowed_rolling(weekly_stats, position, windows=[3, 5, 8])
+        if len(opp_feats) > 0:
+            df = join_opponent_features(df, opp_feats)
+            logger.info("Joined opponent features for {}", position)
 
     feature_cols = [
         c for c in df.columns
@@ -75,6 +87,7 @@ def _build_features(
             for suffix in [
                 "_L1_mean", "_L3_mean", "_L5_mean", "_season_mean",
                 "_ewm_recent_mean", "_ewm_moderate_mean", "_std_mean",
+                "pts_allowed_to_",
             ]
         )
     ]
@@ -113,6 +126,16 @@ def _run_position(
     col_index = {col: i for i, col in enumerate(feature_cols)}
     ewm_col = f"{target}_ewm_recent_mean"
 
+    lgbm = LightGBMForecaster(
+        n_estimators=400,
+        learning_rate=0.05,
+        num_leaves=31,
+        min_child_samples=10,
+        random_state=42,
+        fit_quantile_models=False,
+    )
+    ewm = ExponentiallyWeightedBaseline(ewm_col_idx=col_index.get(ewm_col, 0))
+
     models: dict[str, object] = {
         "historical_mean": HistoricalMeanBaseline(),
         "ewm_recent": ExponentiallyWeightedBaseline(ewm_col_idx=col_index.get(ewm_col, 0)),
@@ -123,6 +146,20 @@ def _run_position(
             min_child_samples=10,
             random_state=42,
             fit_quantile_models=False,
+        ),
+        "ensemble_ewm_lgbm": WeightedAverageEnsemble(
+            models=[
+                ExponentiallyWeightedBaseline(ewm_col_idx=col_index.get(ewm_col, 0)),
+                LightGBMForecaster(
+                    n_estimators=400,
+                    learning_rate=0.05,
+                    num_leaves=31,
+                    min_child_samples=10,
+                    random_state=42,
+                    fit_quantile_models=False,
+                ),
+            ],
+            optimize_weights=True,
         ),
     }
 
