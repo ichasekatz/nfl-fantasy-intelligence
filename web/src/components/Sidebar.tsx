@@ -10,6 +10,7 @@ const NAV_SECTIONS = [
       { href: "/", label: "Home Dashboard", icon: "🏠" },
       { href: "/projections", label: "Weekly Projections", icon: "📊" },
       { href: "/projections/game-context", label: "Game Context", icon: "🌤️" },
+      { href: "/projections/adjusted", label: "Adjusted Projection", icon: "🎯" },
     ],
   },
   {
