@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
 from nfl_intelligence.api.paths import processed_dir
@@ -105,3 +107,29 @@ async def get_source_coverage() -> list[SourceRow]:
             )
         )
     return rows
+
+
+class CoverageMatrixRow(BaseModel):
+    season: int
+    source: str
+    available: bool
+    verified: bool
+    note: str
+
+
+@router.get("/coverage-matrix", response_model=list[CoverageMatrixRow])
+async def get_coverage_matrix(
+    start_season: Annotated[int, Query()] = 1999,
+    end_season: Annotated[int | None, Query()] = None,
+) -> list[CoverageMatrixRow]:
+    """Return historical data coverage matrix from nflverse probe.
+
+    Args:
+        start_season: First season to include (default 1999).
+        end_season: Last season to include (default current year).
+    """
+    from nfl_intelligence.ingestion.coverage_probe import build_coverage_report, probe_coverage
+
+    matrix = probe_coverage(start_season=start_season, end_season=end_season, verify=False)
+    rows = build_coverage_report(matrix)
+    return [CoverageMatrixRow(**r) for r in rows]
