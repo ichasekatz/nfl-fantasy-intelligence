@@ -34,7 +34,9 @@ _player_id_col: str = "gsis_id"
 _stat_cols: list[str] = [
     "pass_attempts", "pass_yards", "pass_tds", "interceptions",
     "rush_attempts", "rush_yards", "rush_tds",
-    "targets", "receptions", "recv_yards", "recv_tds",
+    "targets", "receptions", "recv_yards", "recv_tds", "recv_air_yards",
+    "target_share", "air_yards_share",
+    "pass_epa", "rush_epa", "recv_epa",
     "fantasy_points_std", "fantasy_points_hppr", "fantasy_points_ppr",
     "snap_pct",
 ]
