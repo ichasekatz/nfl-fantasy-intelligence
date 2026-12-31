@@ -17,15 +17,43 @@ from nfl_intelligence.ingestion.data_source_inventory import (
     data_source_inventory,
     generate_inventory_report,
 )
+from nfl_intelligence.ingestion.era_configs import (
+    EraConfig,
+    ALL_ERA_CONFIGS,
+    MODEL_A,
+    MODEL_B,
+    MODEL_C,
+    MODEL_D,
+    available_features,
+    get_era_config,
+)
 from nfl_intelligence.ingestion.nflverse import NflverseIngester, NflverseIngestionError
+from nfl_intelligence.ingestion.season_validation import (
+    SeasonReport,
+    report_to_dataframe,
+    validate_all_seasons,
+    validate_season,
+)
 from nfl_intelligence.ingestion.standardizer import NflverseStandardizer, StandardizationError
 
 __all__ = [
+    "ALL_ERA_CONFIGS",
     "DataSourceRecord",
+    "EraConfig",
+    "MODEL_A",
+    "MODEL_B",
+    "MODEL_C",
+    "MODEL_D",
     "NflverseIngester",
     "NflverseIngestionError",
     "NflverseStandardizer",
+    "SeasonReport",
     "StandardizationError",
+    "available_features",
     "data_source_inventory",
     "generate_inventory_report",
+    "get_era_config",
+    "report_to_dataframe",
+    "validate_all_seasons",
+    "validate_season",
 ]

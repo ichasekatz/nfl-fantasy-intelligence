@@ -30,6 +30,24 @@ from loguru import logger
 from scipy import stats as scipy_stats  # type: ignore[import]
 
 
+def _compute_crps_gaussian(y: np.ndarray, mu: np.ndarray, sigma: float) -> float:
+    """Compute mean CRPS under Gaussian predictive distribution.
+
+    Args:
+        y (np.ndarray): Actual observations.
+        mu (np.ndarray): Predicted means.
+        sigma (float): Predictive standard deviation (shared).
+
+    Returns:
+        Mean CRPS value (lower = better).
+    """
+    z = (y - mu) / sigma
+    phi = scipy_stats.norm.pdf(z)
+    Phi = scipy_stats.norm.cdf(z)
+    crps_vals = sigma * (z * (2 * Phi - 1) + 2 * phi - 1 / np.sqrt(np.pi))
+    return float(crps_vals.mean())
+
+
 @dataclass
 class PlayerStatPredictability:
     """Per-player, per-stat predictability summary.
@@ -47,6 +65,10 @@ class PlayerStatPredictability:
         skill_score (float): 1 - MAE/baseline_MAE; > 0 beats baseline.
         spearman_rho (float): Rank correlation between predicted and actual.
         error_std (float): Standard deviation of per-game errors.
+        crps (float): Continuous Ranked Probability Score (Gaussian approx).
+        brier_score (float | None): Brier score for P(Y > median threshold).
+        wis (float): Weighted Interval Score (sharpness + calibration).
+        log_loss (float | None): Log-loss for binary threshold outcome.
     """
 
     gsis_id: str
@@ -61,6 +83,10 @@ class PlayerStatPredictability:
     skill_score: float
     spearman_rho: float
     error_std: float
+    crps: float = 0.0
+    brier_score: float | None = None
+    wis: float = 0.0
+    log_loss: float | None = None
 
 
 class PredictabilityLab:
@@ -158,6 +184,30 @@ class PredictabilityLab:
         rho, _ = scipy_stats.spearmanr(y, y_hat)
         spearman_rho = float(rho) if np.isfinite(rho) else 0.0
 
+        # CRPS (Gaussian approximation): sigma from residual std
+        crps = _compute_crps_gaussian(y, y_hat, max(error_std, 1e-9))
+
+        # Brier score: P(Y > median) using step-function approx
+        threshold = float(np.median(y))
+        p_over_pred = (y_hat > threshold).astype(float)
+        actual_over = (y > threshold).astype(float)
+        brier_score = float(np.mean((p_over_pred - actual_over) ** 2))
+
+        # Log-loss for binary threshold outcome
+        eps = 1e-7
+        p_clipped = np.clip(p_over_pred, eps, 1 - eps)
+        log_loss = float(-np.mean(actual_over * np.log(p_clipped) + (1 - actual_over) * np.log(1 - p_clipped)))
+
+        # Weighted Interval Score at 80% coverage (quantile pair 0.1/0.9)
+        alpha = 0.20  # 1 - coverage
+        sigma = max(error_std, 1e-9)
+        q_lo = scipy_stats.norm.ppf(alpha / 2, loc=y_hat, scale=sigma)
+        q_hi = scipy_stats.norm.ppf(1 - alpha / 2, loc=y_hat, scale=sigma)
+        width = q_hi - q_lo
+        pen_lo = (2 / alpha) * np.maximum(q_lo - y, 0)
+        pen_hi = (2 / alpha) * np.maximum(y - q_hi, 0)
+        wis = float(np.mean(width + pen_lo + pen_hi))
+
         gsis_id = str(player_data["gsis_id"][0])
         player_name = str(player_data["player_name"][0]) if "player_name" in player_data.columns else gsis_id
         position = str(player_data["position"][0]) if "position" in player_data.columns else "?"
@@ -175,6 +225,10 @@ class PredictabilityLab:
             skill_score=skill_score,
             spearman_rho=spearman_rho,
             error_std=error_std,
+            crps=crps,
+            brier_score=brier_score,
+            wis=wis,
+            log_loss=log_loss,
         )
 
     def run(self) -> pl.DataFrame:
@@ -210,6 +264,10 @@ class PredictabilityLab:
                         "skill_score": result.skill_score,
                         "spearman_rho": result.spearman_rho,
                         "error_std": result.error_std,
+                        "crps": result.crps,
+                        "brier_score": result.brier_score,
+                        "wis": result.wis,
+                        "log_loss": result.log_loss,
                     })
 
         if not rows:

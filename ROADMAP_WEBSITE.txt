@@ -1,0 +1,731 @@
+# NFL Fantasy Intelligence — Complete Interactive Website Development
+
+You are continuing development of my `nfl-fantasy-intelligence` GitHub repository.
+
+I want to transform this project into a fully functional, professionally designed, interactive NFL analytics and prediction website, similar in overall concept to my existing fantasy league analytics website.
+
+This must be a complete web application, not merely a basic Streamlit dashboard or a collection of static charts.
+
+Preserve all existing prediction models, datasets, historical data, machine learning experiments, simulations, APIs, and research capabilities.
+
+The website should expose the full functionality of the prediction system through a polished, intuitive interface.
+
+## 1. Inspect the Existing Repository
+
+Before implementation:
+
+1. Inspect the current repository structure.
+2. Identify the existing Python models and prediction pipelines.
+3. Identify database formats and schemas.
+4. Identify existing APIs.
+5. Identify existing Streamlit or other dashboards.
+6. Review the architecture of my other fantasy analytics website if its code is accessible.
+7. Identify existing frontend components that could be reused.
+8. Determine which capabilities are implemented versus planned.
+
+Do not recreate or discard existing functionality.
+
+Do not modify the other fantasy analytics repository.
+
+Keep this project independently deployable.
+
+---
+
+# 2. Recommended Technology Stack
+
+Evaluate the existing architecture first.
+
+My preferred stack is:
+
+**Frontend**
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+- shadcn/ui
+- Plotly.js or Apache ECharts
+- TanStack Table
+- TanStack Query
+
+**Backend**
+- Python
+- FastAPI
+- Pydantic
+- Existing machine learning frameworks
+- Existing prediction pipelines
+
+**Database**
+- PostgreSQL for application data
+- DuckDB and Parquet for large analytical datasets
+- Redis for caching if justified
+
+**Deployment**
+- Docker
+- Docker Compose
+- Environment-based configuration
+- Automated CI/CD
+- Configurable hosting
+
+Prefer this stack unless the existing repository provides a compelling reason for another architecture.
+
+Keep model training and data ingestion separate from frontend request handling.
+
+Do not run expensive training jobs directly inside user-facing HTTP requests.
+
+---
+
+# 3. Website Design
+
+Create a premium, modern sports analytics interface.
+
+Design principles:
+
+- Dark mode by default
+- Optional light mode
+- Professional typography
+- Responsive desktop and mobile layouts
+- Sidebar navigation
+- Searchable player database
+- Interactive charts
+- Advanced filters
+- Sortable tables
+- Tooltips
+- Expandable statistical details
+- Consistent position colors
+- Clear probability visualizations
+- Data freshness indicators
+- Prediction confidence indicators
+- Historical comparison tools
+
+Use a polished design comparable to modern professional sports analytics and financial research platforms.
+
+Prioritize readability and information density without overwhelming the user.
+
+Provide loading states, informative errors, empty states, and warnings when data is unavailable.
+
+---
+
+# 4. Main Website Navigation
+
+Implement the following primary sections.
+
+## Home Dashboard
+
+Display:
+
+- Current NFL season
+- Current or next scheduled NFL week
+- Most recent prediction update
+- Featured player projections
+- Highest-confidence forecasts
+- Most predictable players
+- Recent model accuracy
+- Important injury changes
+- Upcoming games
+- Recently updated player projections
+- Data source freshness
+
+Automatically handle regular season, playoffs, and offseason.
+
+## Weekly Fantasy Projections
+
+Create a comprehensive table of players.
+
+Fields:
+
+- Player
+- Position
+- NFL team
+- Opponent
+- Game date
+- Projected PPR points
+- Projected half-PPR points
+- Projected standard points
+- Projected statistical totals
+- Floor
+- Ceiling
+- Median
+- Standard deviation
+- Availability probability
+- Matchup difficulty
+- Historical model error
+- Prediction confidence
+
+Allow filtering by position, team, opponent, week, season, and scoring format.
+
+Support historical projections and current forecasts.
+
+## Player Explorer
+
+Every NFL player should have a dedicated page containing:
+
+- Career statistics
+- Season statistics
+- Weekly statistics
+- Performance trends
+- Predicted statistics
+- Prediction distributions
+- Player usage
+- Snap share
+- Routes
+- Targets
+- Carries
+- Red-zone opportunities
+- Injury history
+- Coaching environment
+- Opponent matchup
+- Defensive scheme matchup
+- Recent changes in projections
+- Historical projection accuracy
+
+Allow users to choose any available season.
+
+## Advanced Matchup Explorer
+
+Display detailed player-versus-opponent analysis.
+
+Include:
+
+- Offensive scheme
+- Defensive scheme
+- Expected coverage
+- Blitz frequency
+- Pressure rates
+- Offensive line matchups
+- Individual defender matchups
+- Injuries
+- Weather
+- Expected game script
+- Expected player opportunity
+- Statistical matchup effects
+
+Show observed information separately from modeled estimates.
+
+Allow users to compare two players facing different opponents.
+
+## Player Statistic Predictions
+
+Create a dedicated page for individual statistical forecasts.
+
+Include:
+
+- Passing yards
+- Passing touchdowns
+- Passing attempts
+- Completions
+- Interceptions
+- Rushing yards
+- Rushing attempts
+- Rushing touchdowns
+- Receptions
+- Receiving yards
+- Receiving touchdowns
+- Fantasy points
+- Other available NFL statistics
+
+For each statistic display:
+
+- Expected value
+- Median
+- Probability distribution
+- Historical error
+- Percentiles
+- Prediction interval
+- Model confidence
+- Relevant matchup factors
+
+Allow a user to enter an arbitrary threshold and calculate the probability of exceeding or falling below it.
+
+## Predictability Lab
+
+Create a comprehensive predictability research dashboard.
+
+Rank:
+
+- Most predictable players
+- Most predictable QBs
+- Most predictable RBs
+- Most predictable WRs
+- Most predictable TEs
+- Most predictable statistical categories
+- Most predictable matchup situations
+- Least predictable outcomes
+
+Display:
+
+- Historical MAE
+- RMSE
+- CRPS
+- Calibration
+- Prediction interval coverage
+- Sample size
+- Skill relative to baseline
+- Model stability
+- Forecast uncertainty
+
+Do not compare raw errors across incompatible statistical scales.
+
+Allow season, position, statistic, and model filtering.
+
+## Market Research
+
+Build a dedicated page integrating authorized Kalshi and Polymarket market data.
+
+Display:
+
+- Available NFL player-stat markets
+- Market provider
+- Exact market threshold
+- Model probability
+- Market-implied probability
+- YES/NO bid and ask prices
+- Model-market probability difference
+- Estimated theoretical value after fees
+- Liquidity
+- Data freshness
+- Model uncertainty
+- Historical forecast accuracy
+
+Allow sorting and filtering.
+
+Distinguish research estimates from executable market prices.
+
+Do not support autonomous real-money trading.
+
+## Market Detail Page
+
+For each matched market display:
+
+- Contract details
+- Settlement rules
+- Player and game information
+- Model probability distribution
+- Historical player performance
+- Relevant defensive matchup
+- Market price history
+- Prediction history
+- Model uncertainty
+- Historical calibration
+- Fee assumptions
+- Estimated discrepancy
+- Data quality warnings
+
+## Historical Market Research
+
+Display:
+
+- Historical market-pricing discrepancies
+- Paper-trading simulations
+- Hypothetical returns
+- Drawdowns
+- Calibration
+- Error by market category
+- Model-versus-market accuracy
+- Performance by season
+- Performance by player
+- Performance by prediction horizon
+
+Never present paper-trading performance as actual realized returns.
+
+## Model Performance Laboratory
+
+Create detailed model evaluation pages.
+
+Include:
+
+- MAE
+- RMSE
+- Spearman
+- Pearson
+- Pairwise ranking accuracy
+- CRPS
+- Brier score
+- Log loss
+- Calibration
+- Confidence intervals
+- Prediction interval coverage
+- Model comparisons
+- Feature ablations
+- Residual analysis
+- Performance by season
+- Performance by position
+
+Provide interactive visualizations.
+
+## Game Simulator
+
+Allow users to select an upcoming or historical NFL game.
+
+Display:
+
+- Predicted game script
+- Expected offensive plays
+- Expected passing volume
+- Expected rushing volume
+- Player usage
+- Player scoring opportunities
+- Simulated statistical distributions
+- Correlations between players
+
+Allow configurable simulation counts within safe computational limits.
+
+Show simulation assumptions and model versions.
+
+## Historical Data Explorer
+
+Support exploration of every available NFL season.
+
+Display:
+
+- Player statistics
+- Team statistics
+- Offensive trends
+- Defensive trends
+- Coaching tendencies
+- Coverage tendencies
+- Historical scoring
+- Predictions
+- Prediction accuracy
+- Data source coverage
+
+Include a season-by-source availability heatmap.
+
+## Research and Experiments
+
+Provide access to:
+
+- Experiment results
+- Model versions
+- Feature importance
+- Training history
+- Hyperparameter optimization
+- Calibration diagnostics
+- Model comparisons
+- Research reports
+- Dataset versions
+
+Make it possible to compare models and reproduce historical experiments.
+
+## Data Quality and Administration
+
+Display:
+
+- Data source availability
+- Last ingestion time
+- Missing historical seasons
+- Missing games
+- Schema validation
+- Player identity issues
+- Stale forecasts
+- Source errors
+- Model version
+- Update history
+- Pipeline health
+
+Provide controlled administrative actions for authorized users.
+
+---
+
+# 5. Interactive Forecast Comparison
+
+Allow users to select multiple NFL players and compare:
+
+- Fantasy point projections
+- Statistical expectations
+- Opportunity
+- Floor
+- Ceiling
+- Prediction distributions
+- Defensive matchups
+- Model uncertainty
+- Historical predictability
+- Availability risk
+
+Support side-by-side comparison and overlaid distributions.
+
+---
+
+# 6. Interactive What-If Analysis
+
+Create a scenario engine where users can adjust modeled conditions.
+
+Examples:
+
+- What if the starting WR1 is inactive?
+- What if the starting RB misses the game?
+- What if the opposing defense changes coverage tendencies?
+- What if wind speeds increase?
+- What if the offensive line loses a starter?
+- What if the game script becomes pass-heavy?
+- What if a quarterback is replaced?
+- What if the game total changes?
+
+Recalculate projections when supported by the actual model.
+
+Do not pretend to perform a full model recalculation when only a simplified sensitivity adjustment is available.
+
+Clearly label estimated or hypothetical effects.
+
+---
+
+# 7. Website Performance
+
+The website must be responsive and efficient.
+
+Requirements:
+
+- Server-side pagination for large tables
+- Query caching
+- Indexed database queries
+- Lazy loading
+- Efficient chart rendering
+- API response validation
+- Background workers for computational jobs
+- Job status monitoring
+- Error recovery
+- Resource limits for simulations
+- Appropriate request rate limiting
+
+Avoid loading the entire NFL historical database into browser memory.
+
+---
+
+# 8. Continuous Data Updates
+
+The website should automatically reflect the latest available data.
+
+The underlying system must support:
+
+- Every available historical NFL season
+- 2026 data
+- All future seasons
+- Updated player statistics
+- Current rosters
+- Injury updates
+- Coaching changes
+- Defensive tendencies
+- Weather forecasts
+- Prediction refreshes
+- Market data refreshes
+- Historical stat corrections
+
+Show data freshness timestamps throughout the website.
+
+Do not falsely label information as live if it is stale.
+
+---
+
+# 9. Historical and Live Prediction Separation
+
+Maintain clear distinctions among:
+
+1. Genuine archived forecasts.
+2. Retrospectively reconstructed walk-forward forecasts.
+3. Research predictions generated with later information.
+4. Current prospective forecasts.
+
+Do not mix these categories on performance leaderboards without clear labeling.
+
+For current forecasts, use only data available at the displayed prediction timestamp.
+
+---
+
+# 10. API Architecture
+
+Use the existing backend when available.
+
+Add documented FastAPI endpoints supporting:
+
+- Players
+- Teams
+- Games
+- Seasons
+- Weekly projections
+- Statistical distributions
+- Matchups
+- Defensive tendencies
+- Coaching data
+- Weather context
+- Predictability metrics
+- Model accuracy
+- Historical forecasts
+- Market data
+- Model-market comparisons
+- Simulations
+- Data quality
+- Model metadata
+
+Use Pydantic schemas and OpenAPI documentation.
+
+Support caching, pagination, filtering, versioning, and appropriate authentication.
+
+---
+
+# 11. Authentication and Website Security
+
+Initially support local use without mandatory public accounts.
+
+If multiuser access is added, implement secure authentication and authorization.
+
+Protect:
+
+- API keys
+- Commercial datasets
+- Administrative actions
+- Model training controls
+- Private configurations
+- Paid data access
+
+Never expose provider credentials in frontend code.
+
+Use environment variables and server-side secrets management.
+
+Do not expose proprietary data through public endpoints.
+
+---
+
+# 12. Deployment
+
+Create a deployment-ready application.
+
+Include:
+
+- Frontend Dockerfile
+- Backend Dockerfile
+- Docker Compose
+- Environment configuration
+- Dependency management
+- Database migrations
+- Health checks
+- Startup checks
+- Production build scripts
+- Automated tests
+- Deployment documentation
+
+Support local development first.
+
+Document suitable hosting strategies for:
+
+- Frontend
+- Backend API
+- Database
+- Data ingestion jobs
+- Model inference
+- Model training
+
+Separate heavyweight training from website hosting.
+
+Do not assume a serverless frontend environment can run GPU training.
+
+Do not deploy publicly or incur paid hosting costs without authorization.
+
+---
+
+# 13. Testing
+
+Implement tests for:
+
+- Frontend components
+- API endpoints
+- Data loading
+- Navigation
+- Filtering
+- Sorting
+- Prediction display
+- Historical season selection
+- Probability calculations
+- Market matching
+- Model results
+- Error handling
+- Authentication where applicable
+- Large dataset performance
+
+Use realistic fixtures, and distinguish demonstration data from actual predictions.
+
+Do not present placeholder values as real model results.
+
+---
+
+# 14. Implementation Priority
+
+Develop the website in stages.
+
+**Phase 1 — Working Foundation**
+
+- Inspect repository.
+- Create frontend.
+- Connect FastAPI backend.
+- Implement shared design system.
+- Implement navigation.
+- Build player search.
+- Display actual existing predictions.
+- Add historical season selection.
+
+**Phase 2 — Core Analytics**
+
+- Weekly projection tables.
+- Player pages.
+- Statistical forecast distributions.
+- Matchup explorer.
+- Historical statistics.
+- Model performance dashboard.
+
+**Phase 3 — Advanced Research**
+
+- Predictability Lab.
+- Coaching and defensive scheme visualizations.
+- Simulation results.
+- Model comparison.
+- Feature importance.
+- Research experiments.
+
+**Phase 4 — Market Intelligence**
+
+- Kalshi and Polymarket research dashboards.
+- Market matching.
+- Model-market probability comparisons.
+- Historical market analysis.
+- Paper-trading results.
+
+**Phase 5 — Complete Product**
+
+- Advanced filtering.
+- What-if analysis.
+- Interactive comparisons.
+- Automatic updates.
+- Authentication if needed.
+- Optimization.
+- Deployment.
+
+---
+
+# 15. Execute Now
+
+Do not merely provide a design document.
+
+Inspect the current repository and begin implementing the website.
+
+Start by building a working vertical slice connecting:
+
+1. The existing historical NFL database.
+2. The existing prediction models.
+3. The FastAPI backend.
+4. The Next.js frontend.
+5. A real weekly projection table.
+6. A real player detail page.
+7. An interactive statistical forecast chart.
+8. A historical season selector.
+
+Run the application locally and verify that frontend requests successfully retrieve actual model results.
+
+Then continue implementing the remaining pages in dependency order.
+
+Preserve the existing machine learning code and avoid unnecessary refactoring.
+
+Document completed, partially implemented, and planned features.
+
+Run tests and report the actual results.
+
+Do not claim that a feature is complete unless it works end to end.
+
+**My ultimate goal is to have a polished, fully functional, professional NFL prediction website that makes every aspect of my sophisticated machine learning and statistical research system accessible through an interactive web interface.**

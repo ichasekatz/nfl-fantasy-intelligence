@@ -45,10 +45,16 @@ pages = {
     # ── Predictability ────────────────────────────────────────────────
     "🎯 Predictability Lab": "predictability",
     "🎲 Threshold Calculator": "threshold_calculator",
+    "🎰 Prob Distribution Explorer": "probability_distribution",
+    "📜 Prediction History": "prediction_history",
     # ── Simulation ────────────────────────────────────────────────────
-    "🎰 Game Simulation": "game_simulation",
+    "🎲 Game Simulation": "game_simulation",
+    "🔗 Correlated Events": "correlated_events",
     # ── Market Research ───────────────────────────────────────────────
     "📈 Market Monitor": "market_monitor",
+    "⚔️ Model vs Market": "model_vs_market",
+    # ── Player Research ───────────────────────────────────────────────
+    "🔎 Player Stat Explorer": "player_stat_explorer",
     # ── Data ──────────────────────────────────────────────────────────
     "🗄️ Data Quality": "data_quality",
     "📋 Data Sources": "data_sources",
