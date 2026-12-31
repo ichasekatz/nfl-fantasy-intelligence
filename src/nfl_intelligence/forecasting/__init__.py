@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+from nfl_intelligence.forecasting.availability import (
+    AdjustedProbability,
+    AvailabilityEstimate,
+    adjust_multiple,
+    adjust_threshold_probability,
+)
 from nfl_intelligence.forecasting.baselines import (
     ExponentiallyWeightedBaseline,
     HistoricalMeanBaseline,
@@ -21,6 +27,10 @@ from nfl_intelligence.forecasting.quantile_forecaster import (
 from nfl_intelligence.forecasting.xgboost_forecaster import XGBoostForecaster
 
 __all__ = [
+    "AdjustedProbability",
+    "AvailabilityEstimate",
+    "adjust_multiple",
+    "adjust_threshold_probability",
     "CatBoostForecaster",
     "ConfidenceReport",
     "ExponentiallyWeightedBaseline",
