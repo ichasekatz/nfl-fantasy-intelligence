@@ -11,7 +11,7 @@ Past simulated results do not predict future market performance.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Query
@@ -189,7 +189,7 @@ async def run_simulation(req: PaperTradingSimRequest) -> PaperTradingSimResult:
                 edge=round(edge, 4),
                 outcome=bool(won),
                 pnl=round(pnl, 2),
-                placed_at=datetime.utcnow().isoformat() + "Z",
+                placed_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             )
         )
 

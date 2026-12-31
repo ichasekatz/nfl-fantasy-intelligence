@@ -23,7 +23,7 @@ Simulator tracks:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 
 import numpy as np
 from loguru import logger
@@ -195,7 +195,7 @@ class PaperTradingSimulator:
             fee_rate=fee,
             stake=stake,
             edge=edge,
-            placed_at=datetime.utcnow(),
+            placed_at=datetime.now(timezone.utc).replace(tzinfo=None),
         )
         self._bets.append(bet)
         logger.debug("Paper bet placed: {} {} {:.1f} @ {:.2f} edge={:.2f}",

@@ -25,7 +25,7 @@ Polymarket prices already express probability (a share priced at $0.65 implies
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from loguru import logger
 
@@ -139,7 +139,7 @@ class PolymarketConnector(BaseMarketConnector):
             game_start=end_date,
             status="open" if raw.get("active") else "closed",
             volume_usd=float(raw.get("volume", 0)),
-            retrieved_at=datetime.utcnow(),
+            retrieved_at=datetime.now(timezone.utc).replace(tzinfo=None),
             raw=raw,
         )
 
@@ -170,7 +170,7 @@ class PolymarketConnector(BaseMarketConnector):
                 no_bid=no_bid,
                 no_ask=no_ask,
                 fee_rate=0.02,  # Polymarket ~2% fee on winnings
-                retrieved_at=datetime.utcnow(),
+                retrieved_at=datetime.now(timezone.utc).replace(tzinfo=None),
             )
         except (IndexError, KeyError, TypeError, ValueError) as exc:
             logger.warning("Failed to parse Polymarket orderbook for {}: {}", contract_id, exc)

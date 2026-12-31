@@ -21,7 +21,7 @@ Settlement: Kalshi contracts settle at $1.00 for YES outcome.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from loguru import logger
@@ -144,7 +144,7 @@ class KalshiConnector(BaseMarketConnector):
             status=raw.get("status", "open"),
             volume_usd=float(raw.get("volume", 0)) / 100,  # Kalshi uses cents
             open_interest=float(raw.get("open_interest", 0)) / 100,
-            retrieved_at=datetime.utcnow(),
+            retrieved_at=datetime.now(timezone.utc).replace(tzinfo=None),
             raw=raw,
         )
 
@@ -175,7 +175,7 @@ class KalshiConnector(BaseMarketConnector):
                 no_bid=no_bid,
                 no_ask=no_ask,
                 fee_rate=0.07,
-                retrieved_at=datetime.utcnow(),
+                retrieved_at=datetime.now(timezone.utc).replace(tzinfo=None),
             )
         except (IndexError, KeyError, TypeError) as exc:
             logger.warning("Failed to parse Kalshi orderbook for {}: {}", contract_id, exc)

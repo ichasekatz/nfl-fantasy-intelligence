@@ -15,6 +15,7 @@ Expensive training runs locally and uploads the resulting parquet files.
 from __future__ import annotations
 
 import datetime
+from datetime import timezone as _tz
 import json
 from pathlib import Path
 from typing import Any
@@ -112,7 +113,7 @@ def _run_weekly_refresh(seasons: list[int] | None, force: bool) -> RefreshResult
             _write_status({
                 **_read_status(), "in_progress": False,
                 "message": msg,
-                "weekly_stats_last_updated": datetime.datetime.utcnow().isoformat(),
+                "weekly_stats_last_updated": datetime.datetime.now(_tz.utc).isoformat(),
             })
             return RefreshResult(success=False, n_rows=0, seasons_fetched=seasons, elapsed_seconds=time.time() - t0, message=msg)
 
@@ -134,7 +135,7 @@ def _run_weekly_refresh(seasons: list[int] | None, force: bool) -> RefreshResult
         n_seasons = int(df[season_col].n_unique()) if season_col else 0
 
         status = {
-            "weekly_stats_last_updated": datetime.datetime.utcnow().isoformat(),
+            "weekly_stats_last_updated": datetime.datetime.now(_tz.utc).isoformat(),
             "n_seasons_cached": n_seasons,
             "latest_season": latest_season,
             "latest_week": latest_week,

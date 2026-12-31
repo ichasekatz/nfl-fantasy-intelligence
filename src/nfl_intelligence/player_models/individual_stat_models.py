@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import pickle
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import polars as pl
@@ -137,7 +137,7 @@ class IndividualStatModelRegistry:
             model = StatDistributionModel(stat_col=spec.stat_col, family=spec.family)
             model.fit(X_tr, y_tr, X_val=X_val, y_val=y_val, feature_names=feat)
             self._models[key] = model
-            self._fitted_at[key] = datetime.utcnow()
+            self._fitted_at[key] = datetime.now(timezone.utc).replace(tzinfo=None)
             status[key] = "fitted"
             logger.info("Fitted model: {}", key)
 
