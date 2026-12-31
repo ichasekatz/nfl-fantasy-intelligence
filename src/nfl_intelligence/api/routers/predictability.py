@@ -254,3 +254,82 @@ async def get_prediction_history(
         )
 
     return PredHistoryResponse(rows=rows, mae=round(mae, 4), bias=round(bias, 4), n=n)
+
+
+class LeaderboardRow(BaseModel):
+    player_id: str
+    stat_col: str
+    n_games: int
+    mae_model: float
+    mae_baseline: float
+    skill_score: float
+    bias: float
+    rmse: float
+    crps: float | None
+    player_mean: float
+
+
+class LeaderboardResponse(BaseModel):
+    rows: list[LeaderboardRow]
+    position: str
+    stat_col: str | None
+    n_players: int
+
+
+@router.get("/leaderboard", response_model=LeaderboardResponse)
+async def get_predictability_leaderboard(
+    position: Annotated[str, Query()] = "WR",
+    stat_col: Annotated[str | None, Query()] = "receiving_yards",
+    min_games: Annotated[int, Query(ge=1, le=50)] = 5,
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
+) -> LeaderboardResponse:
+    """Return per-player predictability leaderboard ranked by skill score.
+
+    Skill score = 1 - MAE_model / MAE_baseline (player mean baseline).
+    Positive = model beats naive mean forecast. Computed on walk-forward predictions.
+
+    Args:
+        position: Player position for file selection.
+        stat_col: Stat column. If None, all available stat columns.
+        min_games: Minimum games per player to include.
+        limit: Max players to return.
+    """
+    import polars as pl
+    from nfl_intelligence.evaluation.predictability_leaderboard import (
+        build_full_leaderboard,
+        build_stat_leaderboard,
+    )
+
+    path = processed_dir / f"wf_preds_{position.lower()}.parquet"
+    if not path.exists():
+        return LeaderboardResponse(rows=[], position=position, stat_col=stat_col, n_players=0)
+
+    df = pl.read_parquet(str(path))
+
+    if stat_col:
+        raw_rows = build_stat_leaderboard(df, stat_col, min_games=min_games)
+    else:
+        # Find all stat columns with matching pred_ counterpart
+        all_stats = [
+            c.replace("pred_", "", 1)
+            for c in df.columns
+            if c.startswith("pred_") and not c.endswith("_std")
+        ]
+        raw_rows = build_full_leaderboard(df, all_stats, min_games=min_games)
+
+    rows = [
+        LeaderboardRow(
+            player_id=r["player_id"],
+            stat_col=r.get("stat_col", stat_col or ""),
+            n_games=r["n_games"],
+            mae_model=r["mae_model"],
+            mae_baseline=r["mae_baseline"],
+            skill_score=r["skill_score"],
+            bias=r["bias"],
+            rmse=r["rmse"],
+            crps=r.get("crps"),
+            player_mean=r["player_mean"],
+        )
+        for r in raw_rows[:limit]
+    ]
+    return LeaderboardResponse(rows=rows, position=position, stat_col=stat_col, n_players=len(rows))
