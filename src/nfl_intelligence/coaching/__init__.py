@@ -1,6 +1,5 @@
-"""Coaching scheme features.
+"""Coaching scheme and OC tendency features."""
 
-Coordinator-level tendency features (blitz rate, pass/run ratio by game script,
-coverage shell tendencies) are computed in defensive_schemes.features.DefensiveSchemeEngine.
-This module is a placeholder for future coordinator-specific modeling.
-"""
+from nfl_intelligence.coaching.oc_tendencies import OcTendencyProfile, build_oc_tendency_profiles
+
+__all__ = ["OcTendencyProfile", "build_oc_tendency_profiles"]
