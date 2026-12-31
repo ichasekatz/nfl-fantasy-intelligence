@@ -34,6 +34,7 @@ const NAV_SECTIONS = [
     items: [
       { href: "/simulator", label: "Game Simulator", icon: "🎰" },
       { href: "/correlated", label: "Correlated Events", icon: "🔗" },
+      { href: "/what-if", label: "What-If Analysis", icon: "🔀" },
     ],
   },
   {
@@ -42,6 +43,7 @@ const NAV_SECTIONS = [
       { href: "/markets", label: "Market Monitor", icon: "📡" },
       { href: "/markets/compare", label: "Model vs Market", icon: "🏦" },
       { href: "/markets/history", label: "Historical Markets", icon: "📋" },
+      { href: "/paper-trading", label: "Paper Trading", icon: "💹" },
     ],
   },
   {
