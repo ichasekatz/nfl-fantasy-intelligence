@@ -35,15 +35,20 @@ def render() -> None:
         df = pl.read_csv(str(full_results))
         n_positions = df["position"].n_unique() if "position" in df.columns else 0
         col2.metric("Positions Evaluated", n_positions)
+        # Show best model (ensemble) metrics
+        ens_rows = df.filter(pl.col("model") == "ensemble_ewm_lgbm")
         ewm_rows = df.filter(pl.col("model") == "ewm_recent")
-        if len(ewm_rows) > 0:
-            avg_mae = ewm_rows["mae"].mean()
-            avg_rho = ewm_rows.filter(pl.col("spearman_rho").is_not_nan())["spearman_rho"].mean() if "spearman_rho" in ewm_rows.columns else None
-            col3.metric("Best Baseline MAE (avg)", f"{avg_mae:.2f}" if avg_mae else "—")
-            col4.metric("Avg Spearman ρ (EWM)", f"{avg_rho:.3f}" if avg_rho else "—")
+        best_rows = ens_rows if len(ens_rows) > 0 else ewm_rows
+        if len(best_rows) > 0:
+            avg_mae = best_rows["mae"].mean()
+            rho_col = best_rows.filter(pl.col("spearman_rho").is_not_nan()) if "spearman_rho" in best_rows.columns else pl.DataFrame()
+            avg_rho = rho_col["spearman_rho"].mean() if len(rho_col) > 0 else None
+            model_label = "Ensemble" if len(ens_rows) > 0 else "EWM"
+            col3.metric(f"Best Model MAE ({model_label})", f"{avg_mae:.2f}" if avg_mae else "—")
+            col4.metric(f"Avg Spearman ρ ({model_label})", f"{avg_rho:.3f}" if avg_rho else "—")
     else:
         col2.metric("Positions Evaluated", "—")
-        col3.metric("Best Baseline MAE", "—")
+        col3.metric("Best Model MAE", "—")
         col4.metric("Avg Spearman ρ", "—")
 
     st.divider()
@@ -69,11 +74,12 @@ def render() -> None:
     phases = [
         ("Phase 1", "Data Foundation", "✅", "nflverse ingestion, Parquet cache, standardization, identity registries"),
         ("Phase 2", "Baseline Forecasting", "✅", "EWM, rolling, historical mean baselines; walk-forward backtesting"),
-        ("Phase 3", "Opportunity Features", "🔄", "Target share, air yards, snap%, team pass volume rolling features"),
-        ("Phase 4", "Team & Matchup Context", "⏳", "Defensive strength, coaching tendency, weather, travel"),
-        ("Phase 5", "Probabilistic Models", "⏳", "Quantile regression, Bayesian hierarchical, calibration"),
-        ("Phase 6", "Deep Learning", "⏳", "Temporal Fusion Transformer for multi-horizon forecasting"),
-        ("Phase 7", "Ensemble + API", "⏳", "Stacking ensemble, FastAPI prediction service"),
+        ("Phase 3", "Opportunity Features", "✅", "Target share, air yards rolling features; LightGBM beats EWM on ranking"),
+        ("Phase 4", "Team & Matchup Context", "✅", "Opponent defensive strength + schedule context (rest, home/away, spread, weather)"),
+        ("Phase 5", "Ensemble Model", "✅", "NNLS-optimized EWM+LightGBM ensemble wins all positions; calibration module"),
+        ("Phase 6", "Probabilistic Intervals", "🔄", "Quantile p10/p90 intervals; 65-71% coverage (target 80%); recalibration needed"),
+        ("Phase 7", "Deep Learning", "⏳", "Temporal Fusion Transformer for multi-horizon forecasting"),
+        ("Phase 8", "FastAPI Production Service", "⏳", "Live prediction API, model serving, caching"),
     ]
     import pandas as pd
     phase_df = pd.DataFrame(phases, columns=["Phase", "Name", "Status", "Description"])
@@ -84,9 +90,12 @@ def render() -> None:
     # ── key findings ─────────────────────────────────────────────────
     st.subheader("🔬 Key Findings")
     st.markdown("""
-    - **EWM (3-game half-life) is the strongest baseline** across all positions — MAE 4.51 (WR), 4.76 (RB), 6.24 (QB), 3.41 (TE)
-    - **LightGBM without opportunity features underperforms EWM** — adding target share / air yards rolling features is the next lever
-    - **WR ranking correlation**: Spearman ρ = 0.513 from EWM alone over 2016–2023 (4 test seasons, 2,163 player-weeks/season)
-    - **Pairwise accuracy ~67–69%** across positions — better than coin flip, baseline for ML to beat
+    - **Ensemble (EWM + LightGBM) wins all positions** — MAE: WR 4.479, RB 4.735, QB 6.095, TE 3.357
+    - **Opportunity features** (target share, air yards rolling L3/L5) + **schedule context** (rest days, home/away, spread, weather)
+      both improve LightGBM beyond EWM on ranking metrics (Spearman ρ, pairwise accuracy)
+    - **NNLS weight optimization on validation set** — ensemble weights tuned per season to best combine EWM stability with LightGBM power
+    - **Spearman ρ**: WR 0.530, RB 0.579, QB 0.533, TE 0.477 (ensemble, 2016–2023, walk-forward)
+    - **Pairwise accuracy**: WR 68.6%, RB 70.3%, QB 68.6%, TE 66.7%
+    - **80% prediction intervals**: 65–71% actual coverage (target 80%) — zero-inflated distribution and bench players cause undercoverage
     - **Point-in-time correctness** enforced via `available_at` timestamps and `LeakageCheckError` — no lookahead in any feature
     """)

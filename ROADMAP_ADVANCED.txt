@@ -1,0 +1,800 @@
+# NFL Fantasy Intelligence — Advanced Predictability, Player Props, and Market Research Expansion
+
+You are continuing development of my independent NFL prediction research repository, `nfl-fantasy-intelligence`.
+
+I want to add an extremely advanced system for analyzing which NFL player statistics are most predictable, forecasting complete probability distributions for those statistics, comparing predictions against Kalshi, Polymarket, and other authorized market-data sources, and rigorously measuring whether observed market-pricing discrepancies are genuine.
+
+Do not create a separate forecasting engine with disconnected models.
+
+These new capabilities must integrate directly into the existing player models, defensive matchup models, coaching models, weather models, injury models, game simulations, and experimental validation framework.
+
+**Every available and statistically useful factor must be considered throughout the core prediction system, not only when analyzing market lines.**
+
+The system should be a research platform first. Implement market analysis, historical simulation, and paper trading. Do not implement autonomous real-money order execution.
+
+---
+
+# 1. Universal Player-Statistic Prediction Engine
+
+Expand the current model so that it forecasts full probability distributions for every meaningful NFL player performance statistic.
+
+## Quarterback Predictions
+
+- Passing yards
+- Passing attempts
+- Completions
+- Completion percentage
+- Passing touchdowns
+- Interceptions
+- Sacks taken
+- Longest completion
+- Passing first downs
+- Rushing attempts
+- Rushing yards
+- Rushing touchdowns
+- Longest rush
+- Combined passing and rushing yards
+- Fantasy points
+
+## Running Back Predictions
+
+- Carries
+- Rushing yards
+- Rushing touchdowns
+- Longest rush
+- Receptions
+- Targets
+- Receiving yards
+- Receiving touchdowns
+- Rushing and receiving yards combined
+- Total touchdowns
+- Fantasy points
+- Individual first downs
+
+## Receiver and Tight End Predictions
+
+- Targets
+- Receptions
+- Receiving yards
+- Receiving touchdowns
+- Longest reception
+- Receiving first downs
+- Yards after catch
+- Rushing production when applicable
+- Total touchdowns
+- Fantasy points
+
+## Kicking and Defense
+
+- Field goals made
+- Field goals attempted
+- Extra points
+- Field goal distance bands
+- Sacks
+- Interceptions
+- Fumble recoveries
+- Defensive touchdowns
+- Team points allowed
+- Team total yards allowed
+
+Support alternative player-stat combinations and custom outcomes.
+
+For every prediction, provide:
+
+- Mean
+- Median
+- Mode when meaningful
+- Standard deviation
+- Quantiles
+- Full estimated probability distribution
+- Predictive interval
+- Probability of exceeding arbitrary thresholds
+- Probability of falling below thresholds
+- Exact-value probabilities for discrete outcomes
+- Availability-adjusted probability
+- Conditional probability given active participation
+- Model version
+- Prediction timestamp
+- Historical error metrics
+- Calibration quality
+
+The engine must distinguish continuous, discrete, count, zero-inflated, and highly skewed statistical outcomes.
+
+Do not assume normal distributions for every statistic.
+
+---
+
+# 2. Comprehensive Predictability Research Laboratory
+
+Create a dedicated module that answers:
+
+**Which NFL players, individual statistics, and matchup situations can be predicted most accurately and consistently?**
+
+Measure predictability across:
+
+- Player
+- Position
+- Statistical category
+- NFL team
+- Opponent
+- Defensive scheme
+- Offensive scheme
+- Coach
+- Stadium
+- Weather conditions
+- Player availability
+- Game script
+- Week of season
+- Forecast horizon
+
+Calculate:
+
+1. Historical MAE.
+2. RMSE.
+3. Median absolute error.
+4. Bias.
+5. Relative or scale-normalized error.
+6. CRPS.
+7. Weighted interval score.
+8. Predictive interval coverage.
+9. Calibration error.
+10. Brier score for threshold events.
+11. Log loss for categorical outcomes.
+12. Rank correlation.
+13. Conditional error distributions.
+14. Residual variance.
+15. Error consistency across seasons.
+16. Predictive skill relative to baselines.
+17. Model agreement or disagreement.
+18. Uncertainty stability.
+19. Forecast sharpness.
+20. Performance across different prediction horizons.
+
+Do not rank predictability based on raw MAE alone because different statistics have different units and scales.
+
+For example, passing yards MAE cannot be directly compared with passing touchdown MAE.
+
+Implement dimensionless or skill-score-based comparisons relative to suitable baseline distributions.
+
+Use uncertainty intervals around performance estimates.
+
+Use Bayesian shrinkage or an appropriate hierarchical approach for player-stat combinations with limited historical samples.
+
+### Predictability rankings
+
+Generate rankings for:
+
+- Most predictable QBs
+- Most predictable RBs
+- Most predictable WRs
+- Most predictable TEs
+- Most predictable player-stat combinations
+- Most predictable receiving-yard outcomes
+- Most predictable passing-yard outcomes
+- Most predictable rushing-yard outcomes
+- Most predictable reception counts
+- Most predictable touchdown probabilities
+- Most predictable matchup conditions
+- Least predictable player-stat outcomes
+
+Provide separate rankings for:
+
+- Overall error
+- Relative error
+- Probabilistic calibration
+- Predictive interval width at fixed coverage
+- Skill versus baseline
+- Historical stability
+- Threshold-event prediction quality
+
+A low-variance player is not automatically a strong forecasting success; compare the model against a simple baseline.
+
+---
+
+# 3. Predictability Conditional on Matchup Context
+
+Develop contextual models that quantify how predictability changes with game conditions.
+
+Examples:
+
+- QB passing yards against heavy Cover 2 defenses.
+- QB passing yards against blitz-heavy defenses.
+- WR receptions against zone-heavy defenses.
+- Slot WR target volume against nickel-heavy defenses.
+- RB rushing yards against light-box defensive fronts.
+- RB receiving usage against opponents with high linebacker blitz frequency.
+- Deep-threat WR production against two-high safety shells.
+- TE target share against defensive coordinators with specific coverage tendencies.
+
+Incorporate:
+
+- Defensive coordinator tendencies
+- Head coach tendencies
+- Offensive coordinator tendencies
+- Coverage frequency
+- Defensive personnel groupings
+- Blitz rates
+- Pressure rates
+- Offensive line performance
+- Receiver alignment
+- Expected route participation
+- Player injuries
+- Teammate injuries
+- Defensive injuries
+- Expected game script
+- Weather forecasts
+- Stadium environment
+- Rest days
+- Travel
+- Historical usage
+- Player-specific strengths
+- Player role uncertainty
+
+Allow statistically justified feature interactions.
+
+Build conditional predictability heatmaps.
+
+For example:
+
+Player x Defense Scheme x Statistical Target x Prediction Horizon
+
+Use partial pooling and regularization so small groups do not create spurious confidence.
+
+Never treat a hypothetical coverage matchup as confirmed when actual assignments are uncertain.
+
+---
+
+# 4. Full Probability Distribution Modeling
+
+Rather than producing a single passing-yard estimate, forecast:
+
+P(Y = y | all information available at prediction time)
+
+Where Y is the player's relevant statistical outcome.
+
+Investigate:
+
+- Negative binomial models
+- Poisson models
+- Zero-inflated models
+- Mixture distributions
+- Quantile regression
+- Bayesian posterior predictive distributions
+- Normalizing flows where justified
+- Distributional gradient boosting
+- Deep ensembles
+- Correlated Monte Carlo simulations
+- Conformal calibration
+
+Use domain-appropriate outcome models.
+
+For passing yards, ensure that the distribution is consistent with plausible attempts, completions, yards per completion, and game scripts.
+
+For touchdowns, account for their discrete and low-frequency nature.
+
+For receptions, account for target volume and catch probability.
+
+For rushing yards, account for attempts, rushing efficiency, and explosive plays.
+
+Test distributions using proper scoring rules and calibration checks.
+
+---
+
+# 5. Dynamic Threshold Probability Engine
+
+Given a prediction distribution, compute probabilities for arbitrary lines.
+
+For example:
+
+- Over 199.5 passing yards
+- Over 224.5 passing yards
+- Over 249.5 passing yards
+- Over 274.5 passing yards
+- Over 299.5 passing yards
+- Under 49.5 rushing yards
+- At least 6 receptions
+- At least 1 touchdown
+- Exactly 2 passing touchdowns
+- Between 200 and 250 passing yards
+
+Do not retrain the entire model for each market threshold.
+
+Evaluate the relevant event directly from the joint predictive distribution or simulated outcomes.
+
+Respect strict versus inclusive boundaries.
+
+Support settlement-specific definitions, including overtime, official corrections, player inactivity, postponements, and void conditions.
+
+---
+
+# 6. Kalshi Market Data Integration
+
+Investigate the latest official Kalshi API documentation.
+
+Build an optional read-only adapter for authorized public market data.
+
+Investigate support for:
+
+- Market discovery
+- NFL market filtering
+- Player-specific contracts
+- Market tickers
+- Event metadata
+- Settlement rules
+- Current YES bid
+- Current YES ask
+- Current NO bid
+- Current NO ask
+- Order book depth
+- Market volume
+- Open interest
+- Historical trades
+- Historical candlesticks
+- Market settlement results
+- Market opening and closing timestamps
+- Trading status
+- Trading fees where available
+
+Use official APIs and permitted methods.
+
+Verify current API hosts, schema, authentication requirements, rate limits, and licensing restrictions at implementation time.
+
+Do not assume that the API terms permit training models on Kalshi market data.
+
+If authorization for training is absent, keep Kalshi data in a separate comparison-only layer rather than the training feature store.
+
+Create a market-to-NFL-player identifier mapping.
+
+---
+
+# 7. Polymarket Market Data Integration
+
+Investigate Polymarket's current official API architecture.
+
+Implement supported read-only integrations for:
+
+- Market discovery
+- Event discovery
+- NFL market filtering
+- Player-specific markets
+- Market outcome identifiers
+- YES and NO order books
+- Best bid and ask prices
+- Historical prices
+- Trading volume
+- Liquidity
+- Market resolution
+- Settlement rules
+- Market status
+- Market open and close times
+- Market data timestamps
+
+Support both relevant Polymarket market infrastructures when applicable.
+
+Use the provider's current APIs rather than assuming historical endpoint formats remain valid.
+
+Do not confuse market midpoint prices with executable prices.
+
+Archive authorized live order book observations locally for future research, subject to data licensing and retention restrictions.
+
+---
+
+# 8. Optional Other Market Sources
+
+Design an extensible connector framework for other legally accessible sources, such as authorized sportsbook odds APIs.
+
+Potential information includes:
+
+- Player prop lines
+- Decimal odds
+- American odds
+- Over/under markets
+- Alternate thresholds
+- Opening lines
+- Current lines
+- Closing lines
+- Historical price changes
+- Market availability
+- Market liquidity
+- Fee structures
+- Settlement definitions
+
+Do not scrape restricted websites or bypass provider access restrictions.
+
+Keep sportsbook odds separate from prediction-market contract prices.
+
+Normalize probability comparisons while preserving each market's actual pricing model.
+
+---
+
+# 9. Universal Market Matching Engine
+
+This is a critical component.
+
+Automatically map prediction-market questions to exact NFL player-stat events.
+
+For each market identify:
+
+- Provider
+- Market ID
+- Player ID
+- NFL game ID
+- Season
+- Week
+- Statistical category
+- Measurement unit
+- Threshold
+- Over/under direction
+- Inclusive/exclusive comparator
+- Outcome type
+- Game period
+- Overtime treatment
+- Player participation rule
+- Void and cancellation rules
+- Official settlement source
+
+Examples:
+
+"Will Quarterback A throw for 250+ yards?"
+
+"Quarterback A over 249.5 passing yards."
+
+These may represent equivalent statistical events, but the system must verify the market's exact terms rather than assume equivalence from text.
+
+Use deterministic normalization first.
+
+For ambiguous market descriptions, use structured parsing or an LLM-assisted classifier with validation.
+
+Never compare outcomes unless their event definitions are compatible.
+
+Unmatched or ambiguous markets must be flagged for review.
+
+---
+
+# 10. Market-Implied Probability and Pricing
+
+Compute implied probabilities using the appropriate market mechanism.
+
+For binary prediction-market contracts:
+
+- Use executable bid/ask quotes.
+- Account for trading fees.
+- Account for settlement fees where applicable.
+- Account for price impact.
+- Account for liquidity and available depth.
+- Preserve the selected trade direction.
+
+For sportsbook odds:
+
+- Convert American and decimal odds into implied probabilities.
+- Calculate bookmaker margin.
+- Support multiple de-vigging methods.
+- Document assumptions.
+
+Never compare only the displayed midpoint to the model probability when evaluating an executable trade.
+
+---
+
+# 11. Market-Pricing Discrepancy Engine
+
+For every compatible market calculate:
+
+- Model probability
+- Market-implied probability
+- Executable break-even probability
+- Raw probability difference
+- Fee-adjusted difference
+- Model uncertainty
+- Conservative probability estimate
+- Liquidity-adjusted value
+- Expected contract payout
+- Expected fees
+- Expected slippage
+- Estimated expected value
+- Market confidence
+- Data freshness
+- Historical model calibration
+
+Example for a binary YES contract:
+
+P_model = 0.65
+
+Executable cost = $0.55
+
+Gross expected payoff = $0.65 per contract
+
+Gross expected profit = $0.10 per contract before fees and execution adjustments.
+
+Implement the more complete fee- and fill-adjusted calculation.
+
+The model must not interpret a positive estimated difference as guaranteed profitability.
+
+### Uncertainty-adjusted discrepancy
+
+Use uncertainty in the estimated probability to determine whether a discrepancy is statistically meaningful.
+
+If the model estimates 65% with considerable uncertainty, a market probability of 55% may not represent convincing evidence of mispricing.
+
+Support conservative estimates and confidence intervals.
+
+Develop separate measures for:
+
+1. Raw discrepancy.
+2. Model-confidence-adjusted discrepancy.
+3. Net executable expected value.
+4. Historical reliability of similar signals.
+
+---
+
+# 12. Market Research Opportunity Dashboard
+
+Create a sortable table of relevant active NFL markets.
+
+Fields:
+
+- Player
+- Opponent
+- Game start
+- Statistical category
+- Market threshold
+- Model expected statistic
+- Model median
+- Predicted event probability
+- Market YES bid/ask
+- Market NO bid/ask
+- Estimated probability gap
+- Fee-adjusted theoretical value
+- Historical prediction error
+- Calibration quality
+- Market liquidity
+- Quote age
+- Model uncertainty
+- Source confidence
+
+Filters:
+
+- QB, RB, WR, TE
+- Passing yards, Rushing yards, Receiving yards, Receptions, Touchdowns, Interceptions
+- Prediction horizon
+- Market provider
+- Liquidity
+- Model confidence
+- Historical predictability
+
+Allow sorting by model confidence, historical accuracy, and hypothetical pricing discrepancy.
+
+Clearly distinguish model estimates from actual market quotes.
+
+Display freshness warnings.
+
+---
+
+# 13. Historical Market Backtesting
+
+Build a rigorous historical market-efficiency research system.
+
+Compare predictions against market prices recorded at the same historical timestamp.
+
+Support:
+
+- Opening prices
+- Early-week prices
+- Midweek prices
+- Pre-kickoff prices
+- Historical bid/ask data where available
+- Historical executable liquidity where archived
+- Historical market settlement outcomes
+
+Never compare Tuesday's prediction with Sunday's price without explicitly labeling the timing difference.
+
+Where historical order book depth is unavailable, mark simulations as approximate.
+
+Implement:
+
+- Walk-forward model evaluation
+- Paper-trading simulations
+- Hypothetical order fills
+- Fee modeling
+- Spread modeling
+- Slippage modeling
+- Capital exposure tracking
+- Correlated-outcome tracking
+- Transaction cost analysis
+- Mark-to-market analysis
+- Settlement accounting
+
+Calculate:
+
+- Number of historical signals
+- Number of simulated filled orders
+- Hit rate
+- Average model probability
+- Average market probability
+- Average predicted discrepancy
+- Realized hypothetical return
+- Return on notional exposure
+- Max drawdown
+- Volatility
+- Calibration
+- Brier score
+- Log loss
+- Profit factor where applicable
+- Turnover
+- Performance by statistical category, player, market provider, season, forecast horizon
+
+Include periods with no signals and failed orders when evaluating strategy performance.
+
+Account for correlated positions and overlapping exposures.
+
+Do not optimize thresholds on the final historical evaluation period.
+
+---
+
+# 14. Forecast Accuracy Versus Market Accuracy
+
+Build a separate research module asking:
+
+**Does my NFL prediction engine outperform market-implied forecasts?**
+
+Test statistical prediction error, probability calibration, proper scoring rules, threshold classification, model-versus-market Brier score, log loss, CRPS, predictive skill.
+
+Include hybrid experiments and do not assume market data improves predictions.
+
+Measure differences with appropriate uncertainty estimates.
+
+---
+
+# 15. Which Statistics Are Most Forecastable?
+
+Build an interactive statistical ranking system comparing predictability across NFL outcomes.
+
+Track how rankings change over multiple seasons.
+
+Provide confidence intervals and minimum sample-size policies.
+
+---
+
+# 16. Model Confidence and Signal Reliability
+
+Build a dedicated confidence assessment framework considering model disagreement, predictive interval width, historical calibration, player role uncertainty, injury uncertainty, matchup uncertainty, missing data, data age, training distribution shift, market liquidity, quote staleness.
+
+Create a mechanism that abstains from drawing conclusions when uncertainty is too high.
+
+---
+
+# 17. Market Movement and Prediction Tracking
+
+Record model forecasts and market prices over time.
+
+Build interactive prediction-versus-market history charts.
+
+Track forecast release timestamps precisely.
+
+---
+
+# 18. Correlated Event Modeling
+
+Account for the fact that NFL player statistics are dependent.
+
+Use coherent joint simulations.
+
+Analyze correlation among market contracts and simulated paper positions.
+
+Do not assume independent outcomes when calculating portfolio-level performance.
+
+---
+
+# 19. Predictability and Market Research Reports
+
+Generate automated reports, charts for prediction errors, reliability curves, probability calibration, model-versus-market scatter plots, distribution overlays, historical pricing discrepancies, market price movements, prediction updates, conditional predictability heatmaps, hypothetical paper-trading equity curves.
+
+Provide downloadable Markdown, HTML, CSV, and PDF reports.
+
+---
+
+# 20. Additional Database Tables
+
+Extend the existing database with:
+
+- player_stat_predictions, player_stat_distributions, prediction_quantiles
+- prediction_snapshots, prediction_uncertainty, player_predictability
+- conditional_predictability, prediction_error_history, model_calibration
+- market_providers, market_events, market_contracts, market_outcomes
+- market_player_mappings, market_quotes, market_orderbook_snapshots
+- market_price_history, market_settlement_rules, market_resolutions
+- market_prediction_matches, market_discrepancies
+- paper_trading_signals, paper_orders, paper_fills, paper_positions
+- historical_market_backtests, market_model_comparisons, research_reports
+
+Use normalized design. Preserve source provenance, timestamps, and original market identifiers.
+
+---
+
+# 21. Required Dashboard Sections
+
+Add:
+
+1. Predictability Lab
+2. Player Statistic Explorer
+3. Probability Distribution Explorer
+4. Defensive Matchup Forecasting
+5. Player Prop Threshold Calculator
+6. Kalshi Market Monitor
+7. Polymarket Market Monitor
+8. Cross-Market Comparison
+9. Model-versus-Market Research
+10. Historical Market Backtesting
+11. Paper-Trading Simulator
+12. Prediction Accuracy Laboratory
+13. Market Data Quality
+14. Model Calibration
+15. Prediction History
+16. Market Movement Analysis
+17. Correlated Event Explorer
+
+---
+
+# 22. Validation and Scientific Requirements
+
+Mandatory requirements:
+
+- No look-ahead bias
+- No fabricated historical market quotes
+- No use of unavailable order book depth in historical simulations
+- No assumptions that market contracts share settlement rules
+- No use of market data for model training without authorization
+- No assumption that statistical pricing discrepancy guarantees profit
+- No claim of model superiority without independent backtesting
+- No presentation of expected value without clear fee and execution assumptions
+- No evaluation of forecast confidence without calibration
+- No comparisons between different statistical units without normalization
+- No assumption that a highly predictable player has an advantageous market price
+- No automated real-money trading
+- No scraping that violates platform terms
+- No use of future market prices in historical forecasts
+- No arbitrary confidence scores disguised as statistical probabilities
+
+Create unit tests for market event matching, probability calculations, fees, settlement conditions, data timestamps, and simulation accounting.
+
+Add reproducible experiment configurations and independent holdout evaluations.
+
+---
+
+# 23. Implementation Plan
+
+Phase A — Player Stat Distributions
+Phase B — Predictability Lab
+Phase C — Threshold Probability Engine
+Phase D — Market Data Connectors (Kalshi, Polymarket read-only)
+Phase E — Market Discrepancy Analysis
+Phase F — Historical Market Evaluation
+Phase G — Paper Trading
+Phase H — Advanced Learning
+Phase I — Dashboard and Reporting
+
+---
+
+# 24. What I Want You to Do Now
+
+Begin by inspecting the existing `nfl-fantasy-intelligence` repository.
+
+Determine what is already implemented and what is missing.
+
+Then:
+
+1. Design the player-stat distribution interface.
+2. Implement initial passing-yard, rushing-yard, receiving-yard, and reception probability models.
+3. Evaluate them using historical out-of-sample data.
+4. Create the initial predictability leaderboard.
+5. Implement arbitrary threshold calculations.
+6. Investigate current Kalshi and Polymarket API documentation and data licensing.
+7. Implement an authorized read-only market-data connector.
+8. Build exact market-event matching.
+9. Add the first model-versus-market comparison.
+10. Implement tests for calibration, settlement rules, and timestamps.
+11. Create initial dashboard views.
+12. Document real results, limitations, and missing features.
+
+The ultimate goal: a system that identifies which NFL statistics are genuinely forecastable, explains why, produces rigorous probability distributions, and determines whether forecasts differ meaningfully from observed market prices.
+
+**Build the most statistically rigorous and comprehensive NFL player-stat prediction and market-efficiency research platform possible.**

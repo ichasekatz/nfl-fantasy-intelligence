@@ -1,0 +1,47 @@
+# Continue NFL Fantasy Intelligence Development — Complete the System Before Final Benchmarking
+
+## Current Model Performance (Reference, NOT final)
+
+| Position | MAE | RMSE | Spearman | Pairwise |
+|---|---:|---:|---:|---:|
+| QB | 6.095 | 7.603 | 0.533 | 0.686 |
+| RB | 4.735 | 6.225 | 0.579 | 0.703 |
+| TE | 3.357 | 4.575 | 0.477 | 0.667 |
+| WR | 4.479 | 5.865 | 0.530 | 0.686 |
+
+## Phases
+
+Phase A — Player Opportunity Modeling (snap share, route participation, targets, usage changes)
+Phase B — Defensive Matchups and Coaching Schemes (coverage tendencies, blitz rate, pressure rate, coordinator tendencies)
+Phase C — Injuries, Weather, Context (injury reports, weather forecasts, game script, expected plays)
+Phase D — Individual Statistical Predictions (passing yards, rushing yards, receiving yards, TDs, receptions)
+Phase E — Probabilistic Predictions (full distributions, quantiles, threshold probabilities, calibration)
+Phase F — Advanced ML (XGBoost, CatBoost, Bayesian hierarchical, temporal neural, distributional regression)
+Phase G — Game Simulation (coherent probabilistic game simulator, correlated player outcomes)
+Phase H — Predictability Intelligence (which players/stats/matchups are most predictable, skill-score normalized)
+Phase I — Market-Efficiency Research (Kalshi, Polymarket read-only, market matching, discrepancy analysis, paper trading)
+Phase J — Dashboard and API (integrate all features, weekly projections, stat distributions, matchup analysis)
+
+## Key Constraints
+
+- No look-ahead bias. No fabricated historical market quotes.
+- No market data for model training without authorization.
+- No automated real-money trading.
+- No scraping that violates terms.
+- Preserve final test set — do not use for feature selection.
+- Every new component: unit tests, integration tests, temporal leakage check, out-of-sample comparison.
+
+## Execution Instructions
+
+1. Audit current repository vs requirements
+2. Build highest-priority missing capabilities in dependency order
+3. Write actual code, run tests, verify function
+4. Preserve all existing results, avoid unnecessary refactoring
+5. Commit logically grouped changes with descriptive messages
+6. Final comprehensive evaluation AFTER major implementation complete
+
+## Goal
+
+Finish building comprehensive NFL prediction research system first, continuously validate individual components, then perform rigorous final benchmark.
+
+Prioritize: real forecasting performance, reproducibility, calibrated uncertainty, scientific validity.
