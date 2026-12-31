@@ -220,7 +220,17 @@ class WalkForwardBacktester:
             X_train, y_train = self._get_xy(train_df, feature_cols)
             X_test, y_test = self._get_xy(test_df, feature_cols)
 
-            model.fit(X_train, y_train)
+            # Pass validation set to models that support early stopping
+            import inspect
+            fit_sig = inspect.signature(model.fit)
+            if "X_val" in fit_sig.parameters and len(val_df) > 0:
+                X_val, y_val = self._get_xy(val_df, feature_cols)
+                if "feature_names" in fit_sig.parameters:
+                    model.fit(X_train, y_train, X_val=X_val, y_val=y_val, feature_names=feature_cols)
+                else:
+                    model.fit(X_train, y_train, X_val=X_val, y_val=y_val)
+            else:
+                model.fit(X_train, y_train)
             y_pred = model.predict(X_test)
 
             split_metrics = compute_all_metrics(
