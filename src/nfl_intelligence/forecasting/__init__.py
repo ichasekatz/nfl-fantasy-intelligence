@@ -24,6 +24,12 @@ from nfl_intelligence.forecasting.quantile_forecaster import (
     PredictiveDistribution,
     QuantileForecaster,
 )
+from nfl_intelligence.forecasting.context_pipeline import (
+    AdjustedProjection,
+    ContextAdjustmentPipeline,
+    GameContext,
+    WeatherContext,
+)
 from nfl_intelligence.forecasting.xgboost_forecaster import XGBoostForecaster
 
 __all__ = [
@@ -41,5 +47,9 @@ __all__ = [
     "PredictiveDistribution",
     "QuantileForecaster",
     "RollingMeanBaseline",
+    "AdjustedProjection",
+    "ContextAdjustmentPipeline",
+    "GameContext",
+    "WeatherContext",
     "XGBoostForecaster",
 ]
