@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
 
@@ -62,7 +62,7 @@ class MarketContract:
     status: str = "open"
     volume_usd: float | None = None
     open_interest: float | None = None
-    retrieved_at: datetime = field(default_factory=datetime.utcnow)
+    retrieved_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
     raw: dict = field(default_factory=dict)
 
 
@@ -95,7 +95,7 @@ class MarketQuote:
     volume_24h: float | None = None
     liquidity: float | None = None
     fee_rate: float = 0.07  # Kalshi default 7% fee
-    retrieved_at: datetime = field(default_factory=datetime.utcnow)
+    retrieved_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
     @property
     def midpoint(self) -> float:

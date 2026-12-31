@@ -20,6 +20,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
+import datetime as _dt
 from datetime import datetime
 from typing import Any
 
@@ -87,7 +88,7 @@ class MatchedContract:
 
     def __post_init__(self) -> None:
         if self.matched_at is None:
-            self.matched_at = datetime.utcnow()
+            self.matched_at = _dt.datetime.now(_dt.timezone.utc).replace(tzinfo=None)
 
     @property
     def is_confident(self) -> bool:
