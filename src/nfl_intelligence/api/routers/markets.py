@@ -204,3 +204,132 @@ async def get_discrepancy(
             )
         )
     return rows
+
+
+class AccuracyRow(BaseModel):
+    player_id: str
+    stat_col: str
+    threshold: float
+    n_events: int
+    model_brier: float
+    model_log_loss: float
+    model_avg_prob: float
+    market_brier: float | None
+    market_log_loss: float | None
+    market_avg_price: float | None
+    model_better: bool | None
+    brier_diff: float | None
+    note: str
+
+
+class AccuracyAggregation(BaseModel):
+    n_rows: int
+    avg_model_brier: float
+    median_model_brier: float
+    best_model_brier: float
+    worst_model_brier: float
+    n_with_market: int | None
+    avg_market_brier: float | None
+    model_win_rate: float | None
+    avg_brier_diff: float | None
+    note: str | None
+
+
+class AccuracyComparisonResponse(BaseModel):
+    rows: list[AccuracyRow]
+    aggregate: AccuracyAggregation
+    disclaimer: str
+
+
+@router.get("/accuracy", response_model=AccuracyComparisonResponse)
+async def get_accuracy_comparison(
+    position: Annotated[str, Query()] = "WR",
+    stat_col: Annotated[str, Query()] = "receiving_yards",
+    threshold: Annotated[float, Query()] = 74.5,
+    min_events: Annotated[int, Query(ge=1, le=100)] = 10,
+) -> AccuracyComparisonResponse:
+    """Compare model vs market Brier scores on a threshold event.
+
+    Uses walk-forward predictions (no look-ahead). Market prices from cached
+    discrepancy parquet if available, otherwise model-only comparison.
+
+    Args:
+        position: Player position.
+        stat_col: Stat column.
+        threshold: Over/under line.
+        min_events: Min games per player.
+    """
+    import polars as pl
+    from nfl_intelligence.markets.accuracy_comparison import (
+        AccuracyRow as _ARow,
+        aggregate_accuracy_comparison,
+        compare_model_vs_market,
+    )
+
+    disclaimer = (
+        "Brier score comparison is research-only. "
+        "Statistical accuracy vs market does not guarantee profitable execution. "
+        "Market prices are from cached research data, not live executable quotes."
+    )
+
+    pred_path = processed_dir / f"wf_preds_{position.lower()}.parquet"
+    if not pred_path.exists():
+        return AccuracyComparisonResponse(
+            rows=[],
+            aggregate=AccuracyAggregation(
+                n_rows=0, avg_model_brier=0, median_model_brier=0,
+                best_model_brier=0, worst_model_brier=0,
+                n_with_market=None, avg_market_brier=None,
+                model_win_rate=None, avg_brier_diff=None, note="No predictions found.",
+            ),
+            disclaimer=disclaimer,
+        )
+
+    df = pl.read_parquet(str(pred_path))
+    std_col = f"pred_{stat_col}_std"
+    has_std = std_col in df.columns
+
+    raw_rows = compare_model_vs_market(
+        df,
+        stat_col=stat_col,
+        threshold=threshold,
+        std_col=std_col if has_std else None,
+        min_events=min_events,
+    )
+    agg = aggregate_accuracy_comparison(raw_rows)
+
+    rows = [
+        AccuracyRow(
+            player_id=r.player_id,
+            stat_col=r.stat_col,
+            threshold=r.threshold,
+            n_events=r.n_events,
+            model_brier=r.model_brier,
+            model_log_loss=r.model_log_loss,
+            model_avg_prob=r.model_avg_prob,
+            market_brier=r.market_brier,
+            market_log_loss=r.market_log_loss,
+            market_avg_price=r.market_avg_price,
+            model_better=r.model_better,
+            brier_diff=r.brier_diff,
+            note=r.note,
+        )
+        for r in raw_rows
+    ]
+
+    return AccuracyComparisonResponse(
+        rows=rows,
+        aggregate=AccuracyAggregation(
+            n_rows=agg.get("n_rows", 0),
+            avg_model_brier=agg.get("avg_model_brier", 0.0),
+            median_model_brier=agg.get("median_model_brier", 0.0),
+            best_model_brier=agg.get("best_model_brier", 0.0),
+            worst_model_brier=agg.get("worst_model_brier", 0.0),
+            n_with_market=agg.get("n_with_market"),
+            avg_market_brier=agg.get("avg_market_brier"),
+            model_win_rate=agg.get("model_win_rate"),
+            avg_brier_diff=agg.get("avg_brier_diff"),
+            note=agg.get("note"),
+        ),
+        disclaimer=disclaimer,
+    )
