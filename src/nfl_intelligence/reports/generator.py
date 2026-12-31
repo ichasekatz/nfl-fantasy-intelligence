@@ -109,7 +109,7 @@ class ReportGenerator:
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
     def _write(self, stem: str, html: str, md: str, df: pl.DataFrame) -> dict[str, Path]:
-        """Write HTML, Markdown, and CSV versions of a report."""
+        """Write HTML, Markdown, CSV, and optionally PDF versions of a report."""
         paths: dict[str, Path] = {}
 
         html_path = self.output_dir / f"{stem}.html"
@@ -124,7 +124,34 @@ class ReportGenerator:
         df.write_csv(str(csv_path))
         paths["csv"] = csv_path
 
+        # PDF via weasyprint (optional)
+        try:
+            import weasyprint  # type: ignore[import]
+            pdf_path = self.output_dir / f"{stem}.pdf"
+            weasyprint.HTML(string=html).write_pdf(str(pdf_path))
+            paths["pdf"] = pdf_path
+        except Exception:
+            pass  # PDF unavailable — not a failure
+
         return paths
+
+    def generate_pdf_from_html(self, html: str, stem: str) -> Path | None:
+        """Generate a PDF from raw HTML using weasyprint.
+
+        Args:
+            html: HTML string to render.
+            stem: Output filename stem (no extension).
+
+        Returns:
+            Path to PDF file, or None if weasyprint unavailable.
+        """
+        try:
+            import weasyprint
+            pdf_path = self.output_dir / f"{stem}.pdf"
+            weasyprint.HTML(string=html).write_pdf(str(pdf_path))
+            return pdf_path
+        except Exception:
+            return None
 
     def generate_predictability_report(
         self,

@@ -53,7 +53,7 @@ async def list_reports() -> ReportListResponse:
     rep_dir = _rep_dir()
     files = []
     for path in sorted(rep_dir.iterdir()):
-        if path.suffix in (".html", ".md", ".csv") and path.is_file():
+        if path.suffix in (".html", ".md", ".csv", ".pdf") and path.is_file():
             size_kb = round(path.stat().st_size / 1024, 1)
             files.append(
                 ReportFile(
@@ -83,7 +83,7 @@ async def download_report(name: str, ext: str) -> FileResponse:
         from fastapi import HTTPException
         raise HTTPException(404, detail=f"Report not found: {safe_name}.{safe_ext}")
 
-    media_types = {"html": "text/html", "md": "text/markdown", "csv": "text/csv"}
+    media_types = {"html": "text/html", "md": "text/markdown", "csv": "text/csv", "pdf": "application/pdf"}
     return FileResponse(
         path=str(path),
         media_type=media_types.get(safe_ext, "application/octet-stream"),
