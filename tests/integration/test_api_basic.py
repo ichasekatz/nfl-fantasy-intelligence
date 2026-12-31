@@ -147,6 +147,37 @@ class TestBrierComparisonEndpoint:
         assert body["model_brier"] is None
 
 
+class TestGameContextEndpoints:
+    def test_game_script_returns_200(self):
+        resp = client.get("/projections/game-script?team=KC&opponent=LV&point_spread=-7")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "win_probability" in body
+        assert "expected_game_script" in body
+        assert 0.0 < body["win_probability"] < 1.0
+
+    def test_game_script_favored_above_fifty(self):
+        resp = client.get("/projections/game-script?team=KC&opponent=LV&point_spread=-14")
+        body = resp.json()
+        assert body["win_probability"] > 0.5
+
+    def test_game_context_returns_200(self):
+        resp = client.get("/projections/game-context?team=BUF&opponent=NYJ&point_spread=-3&wind_mph=25")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "qb_multiplier" in body
+        assert "wr_multiplier" in body
+        assert "rb_multiplier" in body
+        assert "weather_impact_level" in body
+
+    def test_game_context_dome_no_weather(self):
+        resp = client.get("/projections/game-context?team=NO&opponent=TB&is_dome=true")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["is_dome"]
+        assert body["weather_impact_level"] == "none"
+
+
 class TestThresholdWithInjury:
     def test_threshold_prob_with_injury_designation(self):
         resp = client.get(

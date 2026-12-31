@@ -185,3 +185,81 @@ async def get_game_script(
         wr_opportunity_multiplier=adj.wr_opportunity_multiplier,
         note=adj.note,
     )
+
+
+class GameContextResponse(BaseModel):
+    team: str
+    opponent: str
+    point_spread: float
+    win_probability: float
+    expected_game_script: str
+    temperature_f: float
+    wind_mph: float
+    is_dome: bool
+    weather_impact_level: str
+    # Combined multipliers (game script * weather)
+    qb_multiplier: float
+    wr_multiplier: float
+    rb_multiplier: float
+    k_multiplier: float
+    game_script_note: str
+    weather_note: str
+
+
+@router.get("/game-context", response_model=GameContextResponse)
+async def get_game_context(
+    team: Annotated[str, Query(description="Team abbreviation")],
+    opponent: Annotated[str, Query(description="Opponent abbreviation")],
+    point_spread: Annotated[float, Query(description="Team's point spread (negative = favored)")] = 0.0,
+    temperature_f: Annotated[float, Query(description="Temperature °F")] = 70.0,
+    wind_mph: Annotated[float, Query(description="Wind speed in mph")] = 0.0,
+    is_dome: Annotated[bool, Query(description="Indoor dome game")] = False,
+    is_raining: Annotated[bool, Query(description="Significant rain expected")] = False,
+    is_snowing: Annotated[bool, Query(description="Snow expected")] = False,
+) -> GameContextResponse:
+    """Combined game script + weather adjustment for all position groups.
+
+    Merges point-spread-based opportunity multipliers with weather impact
+    into combined per-position projection adjustment factors.
+
+    Args:
+        team: Team abbreviation.
+        opponent: Opponent abbreviation.
+        point_spread: Team's spread (negative = favored).
+        temperature_f: Game temperature in °F.
+        wind_mph: Wind speed in mph.
+        is_dome: Whether the game is indoors.
+        is_raining: Whether significant rain is forecast.
+        is_snowing: Whether snow is forecast.
+    """
+    from nfl_intelligence.schedule.game_script import build_game_script_adjustment, apply_game_script_to_projection
+    from nfl_intelligence.weather.impact import WeatherConditions, compute_weather_adjustment, apply_weather_to_projection
+
+    script = build_game_script_adjustment(team=team, opponent=opponent, point_spread=point_spread)
+    conditions = WeatherConditions(
+        temperature_f=temperature_f,
+        wind_mph=wind_mph,
+        is_dome=is_dome,
+        is_raining=is_raining,
+        is_snowing=is_snowing,
+    )
+    weather = compute_weather_adjustment(conditions)
+
+    base = 1.0
+    return GameContextResponse(
+        team=team,
+        opponent=opponent,
+        point_spread=point_spread,
+        win_probability=script.win_probability,
+        expected_game_script=script.expected_game_script,
+        temperature_f=temperature_f,
+        wind_mph=wind_mph,
+        is_dome=is_dome,
+        weather_impact_level=weather.impact_level,
+        qb_multiplier=round(apply_game_script_to_projection(base, "QB", script) * apply_weather_to_projection(base, "QB", weather), 4),
+        wr_multiplier=round(apply_game_script_to_projection(base, "WR", script) * apply_weather_to_projection(base, "WR", weather), 4),
+        rb_multiplier=round(apply_game_script_to_projection(base, "RB", script) * apply_weather_to_projection(base, "RB", weather), 4),
+        k_multiplier=round(apply_game_script_to_projection(base, "K", script) * apply_weather_to_projection(base, "K", weather), 4),
+        game_script_note=script.note,
+        weather_note=weather.note,
+    )
