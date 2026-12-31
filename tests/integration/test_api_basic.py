@@ -116,3 +116,48 @@ class TestReportsRoutes:
     def test_reports_list_responds(self):
         resp = client.get("/reports")
         assert resp.status_code in {200, 404}
+
+
+class TestBrierComparisonEndpoint:
+    def test_brier_comparison_returns_report(self):
+        resp = client.get("/markets/brier-comparison")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "n_events" in body
+        assert "disclaimer" in body
+        assert isinstance(body["seasons"], list)
+
+    def test_brier_comparison_with_stat_filter(self):
+        resp = client.get("/markets/brier-comparison?stat_col=passing_yards")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["stat_col"] == "passing_yards"
+
+    def test_brier_comparison_with_provider_filter(self):
+        resp = client.get("/markets/brier-comparison?market_provider=kalshi")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["market_provider"] == "kalshi"
+
+    def test_brier_comparison_no_events_returns_nones(self):
+        resp = client.get("/markets/brier-comparison?stat_col=field_goals_made")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["n_events"] == 0
+        assert body["model_brier"] is None
+
+
+class TestThresholdWithInjury:
+    def test_threshold_prob_with_injury_designation(self):
+        resp = client.get(
+            "/threshold/prob?player_id=X&stat_col=passing_yards"
+            "&threshold=249.5&season=2023&week=10&injury_designation=questionable"
+        )
+        # 404 expected (no data) but schema must include new fields if 200
+        assert resp.status_code in {200, 404}
+        if resp.status_code == 200:
+            body = resp.json()
+            assert "prob_conditional" in body
+            assert "prob_adjusted" in body
+            assert "play_probability" in body
+            assert "injury_designation" in body

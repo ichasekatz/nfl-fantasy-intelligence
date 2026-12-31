@@ -386,3 +386,119 @@ async def get_prediction_snapshots(
         )
         for r in rows[:limit]
     ]
+
+
+class BrierComparisonReport(BaseModel):
+    n_events: int
+    model_brier: float | None
+    market_brier: float | None
+    model_logloss: float | None
+    market_logloss: float | None
+    brier_skill_score: float | None
+    model_brier_ci_lo: float | None
+    model_brier_ci_hi: float | None
+    market_brier_ci_lo: float | None
+    market_brier_ci_hi: float | None
+    difference_ci_lo: float | None
+    difference_ci_hi: float | None
+    model_wins_fraction: float | None
+    stat_col: str
+    market_provider: str
+    seasons: list[int]
+    disclaimer: str
+
+
+@router.get("/brier-comparison", response_model=BrierComparisonReport)
+async def get_brier_comparison(
+    stat_col: Annotated[str, Query()] = "",
+    market_provider: Annotated[str, Query()] = "",
+    n_bootstrap: Annotated[int, Query(ge=100, le=5000)] = 1000,
+) -> BrierComparisonReport:
+    """Proper scoring rule comparison (Brier score + 95% bootstrap CI) of model vs market.
+
+    Uses resolved ModelMarketRecord events from prediction_snapshots. If no
+    matched events exist, returns empty report (n_events=0).
+
+    Args:
+        stat_col: Optional filter by stat column.
+        market_provider: Optional filter by market provider name.
+        n_bootstrap: Bootstrap iterations for confidence intervals.
+    """
+    import math
+    from nfl_intelligence.evaluation.model_vs_market import (
+        ModelMarketRecord,
+        compare_model_vs_market,
+    )
+    from nfl_intelligence.markets.prediction_tracker import load_snapshots
+
+    disclaimer = (
+        "Brier score comparison is research-only. "
+        "Statistical accuracy vs market does not guarantee profitable execution. "
+        "Market prices from cached research data, not live executable quotes."
+    )
+
+    try:
+        rows = load_snapshots(
+            processed_dir / "prediction_snapshots.parquet",
+            stat_col=stat_col if stat_col else None,
+        )
+    except Exception:
+        rows = []
+    records: list[ModelMarketRecord] = []
+    for r in rows:
+        try:
+            if r.get("prob_over") is None or r.get("actual") is None:
+                continue
+            if r.get("market_mid") is None:
+                continue
+            r_provider = str(r.get("market_provider", ""))
+            if market_provider and r_provider != market_provider:
+                continue
+            threshold = float(r.get("threshold") or 0.0)
+            actual_val = float(r.get("actual") or 0.0)
+            outcome = 1 if actual_val > threshold else 0
+            records.append(ModelMarketRecord(
+                event_id=f"{r.get('player_id')}_{r.get('stat_col')}_{r.get('season')}_{r.get('week')}_{threshold}",
+                model_prob=float(r.get("prob_over", 0.5)),
+                market_prob=float(r.get("market_mid", 0.5)),
+                outcome=outcome,
+                stat_col=str(r.get("stat_col", "")),
+                player_id=str(r.get("player_id", "")),
+                season=int(r.get("season", 0) or 0),
+                week=int(r.get("week", 0) or 0),
+                threshold=threshold,
+                direction="over",
+                market_provider=r_provider,
+            ))
+        except (TypeError, ValueError):
+            continue
+
+    report = compare_model_vs_market(
+        records,
+        n_bootstrap=n_bootstrap,
+        stat_col=stat_col,
+        market_provider=market_provider,
+    )
+
+    def _nan_to_none(v: float) -> float | None:
+        return None if math.isnan(v) else round(v, 5)
+
+    return BrierComparisonReport(
+        n_events=report.n_events,
+        model_brier=_nan_to_none(report.model_brier),
+        market_brier=_nan_to_none(report.market_brier),
+        model_logloss=_nan_to_none(report.model_logloss),
+        market_logloss=_nan_to_none(report.market_logloss),
+        brier_skill_score=_nan_to_none(report.brier_skill_score),
+        model_brier_ci_lo=_nan_to_none(report.model_brier_ci[0]),
+        model_brier_ci_hi=_nan_to_none(report.model_brier_ci[1]),
+        market_brier_ci_lo=_nan_to_none(report.market_brier_ci[0]),
+        market_brier_ci_hi=_nan_to_none(report.market_brier_ci[1]),
+        difference_ci_lo=_nan_to_none(report.difference_ci[0]),
+        difference_ci_hi=_nan_to_none(report.difference_ci[1]),
+        model_wins_fraction=_nan_to_none(report.model_wins_fraction),
+        stat_col=stat_col,
+        market_provider=market_provider,
+        seasons=report.seasons,
+        disclaimer=disclaimer,
+    )
