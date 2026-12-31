@@ -26,6 +26,7 @@ const NAV_SECTIONS = [
       { href: "/predictability", label: "Predictability Lab", icon: "🎯" },
       { href: "/predictability/heatmap", label: "Context Heatmap", icon: "🌡️" },
       { href: "/predictability/forecastability", label: "Stat Rankings", icon: "📉" },
+      { href: "/predictability/confidence", label: "Signal Confidence", icon: "🎯" },
       { href: "/leaderboard", label: "Skill Leaderboard", icon: "🏆" },
       { href: "/threshold", label: "Threshold Calculator", icon: "🎲" },
       { href: "/history", label: "Prediction History", icon: "📜" },

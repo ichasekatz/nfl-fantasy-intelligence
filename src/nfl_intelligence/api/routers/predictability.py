@@ -335,6 +335,75 @@ async def get_predictability_leaderboard(
     return LeaderboardResponse(rows=rows, position=position, stat_col=stat_col, n_players=len(rows))
 
 
+class ConfidenceAssessmentResult(BaseModel):
+    predicted_mean: float
+    predicted_sigma: float
+    confidence: float
+    should_abstain: bool
+    sharpness: float
+    calibration_error: float
+    days_since_obs_penalty: float
+    role_stability: float
+    ensemble_agreement: float
+    interval_width: float
+    model_version: str
+    timestamp: str
+    note: str
+
+
+@router.post("/confidence", response_model=ConfidenceAssessmentResult)
+async def assess_confidence(
+    predicted_mean: Annotated[float, Query(description="Predicted mean value")],
+    predicted_sigma: Annotated[float, Query(description="Predicted std deviation")],
+    calibration_error: Annotated[float, Query(ge=0, le=1)] = 0.05,
+    days_since_obs: Annotated[int, Query(ge=0, le=365)] = 3,
+    role_share_std: Annotated[float, Query(ge=0, le=1)] = 0.05,
+    ensemble_std: Annotated[float, Query(ge=0)] = 0.0,
+    training_sigma_ref: Annotated[float, Query(ge=0)] = 20.0,
+) -> ConfidenceAssessmentResult:
+    """Assess forecast confidence and signal reliability for a single prediction.
+
+    Args:
+        predicted_mean: Point prediction.
+        predicted_sigma: Predicted standard deviation.
+        calibration_error: Historical calibration error for this player/stat.
+        days_since_obs: Days since last observation.
+        role_share_std: Standard deviation of target/snap share (role uncertainty).
+        ensemble_std: Standard deviation across ensemble members (0=single model).
+        training_sigma_ref: Typical training distribution sigma (for shift detection).
+    """
+    import datetime
+    from nfl_intelligence.forecasting.model_confidence import ModelConfidenceAssessor
+
+    assessor = ModelConfidenceAssessor()
+    report = assessor.assess(
+        predicted_mean=predicted_mean,
+        predicted_sigma=predicted_sigma,
+        calibration_error=calibration_error,
+        interval_width_80=predicted_sigma * 2.56,
+        training_sigma_ref=training_sigma_ref,
+        days_since_last_obs=days_since_obs,
+        role_share_std=role_share_std,
+        ensemble_std=ensemble_std,
+    )
+
+    return ConfidenceAssessmentResult(
+        predicted_mean=predicted_mean,
+        predicted_sigma=predicted_sigma,
+        confidence=round(report.confidence, 4),
+        should_abstain=report.should_abstain,
+        sharpness=round(report.sharpness_score, 4),
+        calibration_error=calibration_error,
+        days_since_obs_penalty=round(1.0 - report.freshness_score, 4),
+        role_stability=round(report.role_stability_score, 4),
+        ensemble_agreement=round(1.0 - min(ensemble_std / max(predicted_sigma, 1e-3), 1.0), 4),
+        interval_width=round(predicted_sigma * 2.56, 2),
+        model_version="v1",
+        timestamp=datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
+        note="Confidence [0,1]. <0.35 → abstain. No real-money trading. Research only.",
+    )
+
+
 class ForecastabilityRankRow(BaseModel):
     stat_col: str
     n_obs: int
