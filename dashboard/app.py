@@ -42,6 +42,11 @@ pages = {
     # ── Evaluation ────────────────────────────────────────────────────
     "🔄 Backtesting": "backtesting",
     "📐 Calibration": "calibration",
+    # ── Predictability ────────────────────────────────────────────────
+    "🎯 Predictability Lab": "predictability",
+    "🎲 Threshold Calculator": "threshold_calculator",
+    # ── Market Research ───────────────────────────────────────────────
+    "📈 Market Monitor": "market_monitor",
     # ── Data ──────────────────────────────────────────────────────────
     "🗄️ Data Quality": "data_quality",
     "📋 Data Sources": "data_sources",

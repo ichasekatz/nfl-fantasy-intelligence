@@ -18,6 +18,8 @@ _opportunity_cols: list[str] = [
     "recv_air_yards",
     "targets",
     "receptions",
+    "snap_pct",          # snap share (0-1) when available
+    "route_participation", # route participation rate when available
 ]
 
 _pass_vol_cols: list[str] = [
@@ -112,20 +114,45 @@ class OpportunityFeatureEngine:
         logger.info("Team pass volume features joined")
         return result
 
+    def compute_usage_change_features(self, df: pl.DataFrame) -> pl.DataFrame:
+        """Compute week-over-week usage change flags.
+
+        Rising/falling usage trends can signal role changes before they
+        appear in seasonal averages. Computes delta from L1 to L3 mean.
+
+        Args:
+            df (pl.DataFrame): DataFrame with rolling opportunity features.
+
+        Returns:
+            pl.DataFrame with _usage_delta columns per opportunity stat.
+        """
+        for col in ["target_share", "snap_pct"]:
+            l1 = f"{col}_L1" if f"{col}_L1_mean" in df.columns else None
+            l3 = f"{col}_L3_mean"
+            ewm = f"{col}_ewm_mean"
+            # EWM minus L3 mean: positive = trending up recently
+            if ewm in df.columns and l3 in df.columns:
+                df = df.with_columns(
+                    (pl.col(ewm) - pl.col(l3)).alias(f"{col}_trend_delta")
+                )
+        return df
+
     def build_opportunity_dataset(self) -> pl.DataFrame:
         """Build full opportunity feature dataset.
 
         Returns:
-            pl.DataFrame with player opportunity and team context features.
+            pl.DataFrame with player opportunity, usage trends, and team context features.
         """
         logger.info("Building opportunity feature dataset...")
         df = self.compute_player_opportunity_features()
+        df = self.compute_usage_change_features(df)
         engine_with_team = OpportunityFeatureEngine(df, self._windows)
         engine_with_team._stats = df
         df = engine_with_team.compute_team_pass_volume_features()
         opp_cols = [c for c in df.columns if any(
             x in c for x in ["target_share_", "air_yards_share_", "recv_air_yards_",
-                              "targets_", "receptions_", "team_pass_att"]
+                              "targets_", "receptions_", "snap_pct_", "team_pass_att",
+                              "_trend_delta"]
         )]
         logger.info("Opportunity dataset: {} rows, {} opportunity features", len(df), len(opp_cols))
         return df
