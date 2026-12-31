@@ -333,3 +333,56 @@ async def get_accuracy_comparison(
         ),
         disclaimer=disclaimer,
     )
+
+
+class SnapshotRow(BaseModel):
+    player_id: str
+    stat_col: str
+    season: int
+    week: int
+    snapshot_at: str
+    predicted_mean: float
+    predicted_std: float | None
+    threshold: float | None
+    prob_over: float | None
+    actual: float | None
+
+
+@router.get("/snapshots", response_model=list[SnapshotRow])
+async def get_prediction_snapshots(
+    player_id: Annotated[str | None, Query()] = None,
+    stat_col: Annotated[str | None, Query()] = None,
+    season: Annotated[int | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=1000)] = 100,
+) -> list[SnapshotRow]:
+    """Return stored prediction snapshots (forecast history over time).
+
+    Args:
+        player_id: Optional player filter.
+        stat_col: Optional stat filter.
+        season: Optional season filter.
+        limit: Max rows to return.
+    """
+    from nfl_intelligence.markets.prediction_tracker import load_snapshots
+
+    rows = load_snapshots(
+        processed_dir / "prediction_snapshots.parquet",
+        player_id=player_id,
+        stat_col=stat_col,
+        season=season,
+    )
+    return [
+        SnapshotRow(
+            player_id=str(r.get("player_id", "")),
+            stat_col=str(r.get("stat_col", "")),
+            season=int(r.get("season", 0) or 0),
+            week=int(r.get("week", 0) or 0),
+            snapshot_at=str(r.get("snapshot_at", "")),
+            predicted_mean=float(r.get("predicted_mean", 0) or 0),
+            predicted_std=r.get("predicted_std"),
+            threshold=r.get("threshold"),
+            prob_over=r.get("prob_over"),
+            actual=r.get("actual"),
+        )
+        for r in rows[:limit]
+    ]
