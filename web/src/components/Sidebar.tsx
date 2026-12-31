@@ -64,6 +64,7 @@ const NAV_SECTIONS = [
       { href: "/calibration", label: "Calibration Lab", icon: "📐" },
       { href: "/reports", label: "Reports", icon: "📑" },
       { href: "/reports/weekly-summary", label: "Weekly Summary", icon: "📋" },
+      { href: "/optimizer", label: "DFS Optimizer", icon: "🏆" },
       { href: "/historical", label: "Historical Data", icon: "🗄️" },
       { href: "/experiments", label: "Experiments", icon: "🧪" },
     ],
