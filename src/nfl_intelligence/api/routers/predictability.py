@@ -333,3 +333,90 @@ async def get_predictability_leaderboard(
         for r in raw_rows[:limit]
     ]
     return LeaderboardResponse(rows=rows, position=position, stat_col=stat_col, n_players=len(rows))
+
+
+class ForecastabilityRankRow(BaseModel):
+    stat_col: str
+    n_obs: int
+    skill_score: float
+    skill_lower: float
+    skill_upper: float
+    mae: float
+    mae_baseline: float
+    rmse: float
+    bias: float
+    relative_mae: float
+    seasons: list[int]
+    note: str
+
+
+class SeasonForecastabilityRow(BaseModel):
+    stat_col: str
+    season: int
+    n_obs: int
+    skill_score: float
+    mae: float
+    mae_baseline: float
+
+
+class ForecastabilityResponse(BaseModel):
+    rankings: list[ForecastabilityRankRow]
+    season_trends: list[SeasonForecastabilityRow]
+    position: str
+    n_stats: int
+
+
+@router.get("/forecastability", response_model=ForecastabilityResponse)
+async def get_forecastability(
+    position: Annotated[str, Query()] = "WR",
+    min_obs: Annotated[int, Query(ge=5, le=500)] = 30,
+) -> ForecastabilityResponse:
+    """Stat forecastability ranking with bootstrap CIs and season trends.
+
+    Args:
+        position: Player position to analyze.
+        min_obs: Minimum observations per stat to include.
+    """
+    import polars as pl
+    from nfl_intelligence.evaluation.stat_forecastability import (
+        compute_season_forecastability,
+        compute_stat_forecastability,
+    )
+
+    pred_path = processed_dir / f"wf_preds_{position.lower()}.parquet"
+    if not pred_path.exists():
+        return ForecastabilityResponse(
+            rankings=[], season_trends=[], position=position, n_stats=0
+        )
+
+    df = pl.read_parquet(str(pred_path))
+    stat_cols = [
+        c.removeprefix("pred_")
+        for c in df.columns
+        if c.startswith("pred_") and not c.endswith("_std") and c.removeprefix("pred_") in df.columns
+    ]
+
+    raw_ranks = compute_stat_forecastability(df, stat_cols, min_obs=min_obs)
+    raw_season = compute_season_forecastability(df, stat_cols, min_obs=10)
+
+    rankings = [
+        ForecastabilityRankRow(
+            stat_col=r.stat_col, n_obs=r.n_obs,
+            skill_score=r.skill_score, skill_lower=r.skill_lower, skill_upper=r.skill_upper,
+            mae=r.mae, mae_baseline=r.mae_baseline, rmse=r.rmse,
+            bias=r.bias, relative_mae=r.relative_mae,
+            seasons=r.seasons, note=r.note,
+        )
+        for r in raw_ranks
+    ]
+    season_trends = [
+        SeasonForecastabilityRow(
+            stat_col=r.stat_col, season=r.season, n_obs=r.n_obs,
+            skill_score=r.skill_score, mae=r.mae, mae_baseline=r.mae_baseline,
+        )
+        for r in raw_season
+    ]
+    return ForecastabilityResponse(
+        rankings=rankings, season_trends=season_trends,
+        position=position, n_stats=len(rankings)
+    )
