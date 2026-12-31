@@ -16,13 +16,28 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+
+from nfl_intelligence.api.routers import projections, players, predictability as pred_router
 
 app = FastAPI(
     title="NFL Fantasy Intelligence API",
     description="Research-grade NFL fantasy point forecasting with walk-forward validation.",
-    version="0.1.0",
+    version="0.2.0",
 )
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(projections.router)
+app.include_router(players.router)
+app.include_router(pred_router.router)
 
 _repo_root = Path(__file__).parents[4]
 _reports = _repo_root / "reports" / "generated"

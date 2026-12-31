@@ -1,105 +1,133 @@
-# NFL Fantasy Intelligence Engine
+# NFL Fantasy Intelligence
 
-[![CI](https://img.shields.io/badge/CI-passing-brightgreen)](https://github.com/chasekatz/nfl-fantasy-intelligence/actions)
-[![Python](https://img.shields.io/badge/python-3.12-blue)](https://python.org)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
+A research-grade NFL player prediction platform combining machine learning forecasting, probabilistic distributions, market research tools, and an interactive web interface.
 
-A research-grade, multi-model system for forecasting NFL player performance and fantasy football outcomes. Covers individual player skill, defensive matchups, offensive/defensive schemes, coaching tendencies, usage patterns, injuries, weather, and game context.
+## Overview
 
-> **Status:** Phase 1 (Data Foundation) — baseline models operational. Advanced models in development.
+This system provides:
 
-## What this is
+- **Multi-model ensemble forecasting** — EWM baseline, LightGBM, XGBoost, and CatBoost combined via NNLS-optimized weights
+- **Probabilistic output** — full predicted distributions with p10/p50/p90 quantiles, Gaussian copula simulation for correlated lineups
+- **Proper scoring metrics** — CRPS, Brier score, Weighted Interval Score, log-loss, Spearman ρ, and skill scores
+- **Market research tools** — Kalshi and Polymarket integration for model-vs-market probability comparison (research only, no automated trading)
+- **Walk-forward backtesting** — temporally correct validation across multiple historical seasons
+- **Interactive web UI** — Next.js frontend + FastAPI backend exposing all model capabilities
 
-This is **not** a simple fantasy football projection tool. It is a full ML research platform that:
+## Tech Stack
 
-- Maintains a layered historical database of NFL events going back to reliable tracking availability
-- Enforces **point-in-time correctness** — every historical prediction uses only information available at that moment in time
-- Implements and rigorously compares dozens of model architectures, from simple rolling averages to Bayesian hierarchical models and deep learning
-- Produces **calibrated uncertainty estimates** (prediction intervals, percentiles, boom/bust probabilities)
-- Runs fully automated walk-forward backtesting across multiple seasons and reports real out-of-sample metrics
+| Layer | Technology |
+|-------|-----------|
+| ML / Data | Python, LightGBM, XGBoost, CatBoost, Polars, NumPy, SciPy |
+| Data source | nfl\_data\_py (nflverse), optional commercial providers |
+| API | FastAPI, Pydantic, Uvicorn |
+| Frontend | Next.js, React, TypeScript, Tailwind CSS, TanStack Query, Plotly.js |
+| Storage | Parquet (analytical), DuckDB |
+| Deployment | Docker, Docker Compose |
+| Research UI | Streamlit dashboard (supplementary) |
 
 ## Quickstart
 
+**Backend (Python API):**
 ```bash
-# Clone and install
-git clone https://github.com/chasekatz/nfl-fantasy-intelligence
-cd nfl-fantasy-intelligence
-uv sync --all-extras
+# Install dependencies
+uv sync
 
-# Download nflverse data and run baseline pipeline (WR, 2020-2023)
-uv run python scripts/run_baseline_pipeline.py --seasons 2020 2021 2022 2023 --position WR
-
-# Run unit tests
-uv run pytest tests/unit/ -v
-
-# Start the dashboard (after running the pipeline)
-uv run streamlit run dashboard/app.py
+# Start the API server
+uv run uvicorn nfl_intelligence.api.app:app --reload --port 8000
 ```
 
-## Data Sources
-
-This project is **fully functional without any commercial data**. The core pipeline uses:
-
-| Source | Coverage | License | Status |
-|---|---|---|---|
-| nflverse / nfl_data_py | 1999–present | MIT | ✅ Integrated |
-| NFL Big Data Bowl | varies | Kaggle | 🔧 Adapter planned |
-| NOAA Weather | 1940–present | Public Domain | 🔧 Adapter planned |
-| The-Odds-API | 2010–present | Freemium | 🔧 Optional adapter |
-
-Optional commercial sources (PFF, Next Gen Stats) are supported through separate adapters when you have licensed access. See `configs/data_sources/` for the full source inventory.
-
-## Repository Structure
-
-```
-nfl-fantasy-intelligence/
-├── src/nfl_intelligence/
-│   ├── ingestion/          # nflverse + optional commercial data adapters
-│   ├── identity/           # Player/team entity resolution across providers
-│   ├── storage/            # DuckDB + Parquet data lake layers
-│   ├── validation/         # Point-in-time leakage checks
-│   ├── feature_store/      # Temporal rolling/EWM feature computation
-│   ├── forecasting/        # Baseline and ML models
-│   ├── evaluation/         # Walk-forward backtesting + metrics
-│   ├── fantasy_scoring/    # Flexible scoring rules engine
-│   ├── calibration/        # Prediction interval calibration
-│   ├── explainability/     # SHAP + feature importance
-│   └── api/                # FastAPI prediction service
-├── dashboard/              # Streamlit research dashboard
-├── scripts/                # Pipeline runners and utilities
-├── tests/                  # Unit and integration tests
-├── configs/                # Data source, scoring, and compute configs
-└── docs/                   # Architecture and API documentation
+**Frontend (Next.js):**
+```bash
+cd web
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-## Development Phases
+**Docker (full stack):**
+```bash
+docker compose up
+# API: http://localhost:8000
+# Web: http://localhost:3000
+```
 
-| Phase | Status | Description |
-|---|---|---|
-| 1. Data Foundation | 🔄 Active | nflverse ingestion, identity resolution, feature store |
-| 2. Baseline Forecasting | 🔄 Active | Rolling averages, EWM, LightGBM, walk-forward eval |
-| 3. Opportunity Modeling | 📋 Planned | Snap/route/carry/target share forecasting |
-| 4. Team, Coaching, Defense | 📋 Planned | Coordinator tendencies, coverage modeling |
-| 5. Advanced Probabilistic | 📋 Planned | Bayesian hierarchical models, quantile forecasting |
-| 6. Deep Learning Research | 📋 Planned | LSTM, TFT, attention models |
-| 7. Game Simulation | 📋 Planned | Play-level simulation, correlated outcomes |
-| 8. Ensemble Optimization | 📋 Planned | Stacking, Bayesian averaging, mixture-of-experts |
-| 9. Application & API | 📋 Planned | Dashboard, FastAPI, integration with fantasy app |
-| 10. Automation | 📋 Planned | Incremental ingestion, scheduled forecasts, drift monitoring |
+**Data pipeline:**
+```bash
+# Update historical NFL data cache
+uv run python scripts/update_historical_data.py
 
-## API (Planned)
+# Run multi-stat ML pipeline (all positions)
+uv run python scripts/run_multi_stat_pipeline.py
 
-The prediction service will expose a REST API for integration with the [fantasy league analytics app](../Fantasy/). Documentation will be generated automatically from FastAPI's OpenAPI schema.
+# Run comprehensive walk-forward benchmark
+uv run python scripts/run_comprehensive_benchmark.py
+```
 
-## Quality Standards
+## Models
 
-Every prediction in this system:
-1. Uses only information available at the prediction timestamp (point-in-time correct)
-2. Reports real out-of-sample metrics — no train-set evaluation
-3. Is compared against simple baselines before claiming improvement
-4. Includes calibrated uncertainty (percentiles and prediction intervals)
-5. Has documented provenance for every data source
+| Model | Description |
+|-------|-------------|
+| EWM | Exponentially weighted mean (3-game half-life) |
+| LightGBM | Gradient boosted trees with early stopping on validation set |
+| XGBoost | Gradient boosted trees with histogram method |
+| CatBoost | Ordered boosting (symmetric trees) |
+| Ensemble | NNLS-weighted average of all base models |
+| StatDistributionModel | LightGBM quantile regression for p10/p25/p50/p75/p90 |
+| ConformalQuantileCalibrator | CQR-based prediction interval calibration |
+
+## Features
+
+**Prediction system:**
+- 13 fitted stat models (QB, RB, WR, TE)
+- Gaussian copula simulation for correlated lineup optimization
+- Conformal prediction intervals with coverage guarantees
+- Era-specific model configs for 1999→present data
+- Season completeness validation
+
+**Market research (no automated trading):**
+- Kalshi and Polymarket API connectors (read-only)
+- Fuzzy name + stat matching for contract identification
+- Edge calculation with fee-adjusted breakeven pricing
+- Paper trading simulator with half-Kelly sizing
+
+**Evaluation:**
+- Skill score (normalized vs expanding season-average baseline)
+- CRPS (Gaussian approximation)
+- Brier score for binary threshold outcomes
+- Weighted Interval Score (sharpness + calibration)
+- Multi-season walk-forward benchmarking
+
+## Web Interface Pages
+
+- Weekly projections table (filterable by position, season, week, format)
+- Player explorer with career stats and rolling trend charts
+- Probability distribution explorer (interactive PDF/CDF)
+- Predictability Lab leaderboard (all metrics)
+- Game simulator with correlated player outcomes
+- Market monitor and model-vs-market comparison
+- Historical data explorer with season coverage
+
+## Security Notes
+
+- No real-money trading is implemented or supported
+- Market data is used for research comparison only
+- All predictions use only point-in-time data (no look-ahead)
+- API keys are loaded from environment variables only
+
+## Configuration
+
+```bash
+# .env
+KALSHI_API_KEY=
+POLYMARKET_API_KEY=
+```
+
+## Tests
+
+```bash
+uv run pytest tests/unit/ -q
+# 175+ unit tests covering all core modules
+```
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+MIT

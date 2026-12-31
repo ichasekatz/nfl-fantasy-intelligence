@@ -82,3 +82,5 @@ reports/figures/*.svg
 # Keep report templates
 !reports/figures/.gitkeep
 !reports/generated/.gitkeep
+web/node_modules/
+web/.next/
