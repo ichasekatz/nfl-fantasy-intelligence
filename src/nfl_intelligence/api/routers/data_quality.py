@@ -61,3 +61,47 @@ async def get_data_quality() -> DataQualityResponse:
         total_rows=len(df),
         cached_path=str(cache),
     )
+
+
+class SourceRow(BaseModel):
+    source: str
+    description: str
+    min_season: int | None
+    max_season: int | None
+    n_seasons: int
+    n_rows: int
+    available: bool
+    error: str
+    notes: str
+
+
+@router.get("/source-coverage", response_model=list[SourceRow])
+async def get_source_coverage() -> list[SourceRow]:
+    """Return cached data-source coverage matrix (nflverse probe results).
+
+    Returns empty list if probe has not been run yet.
+    Run `python -m nfl_intelligence.coverage.season_probe` to generate.
+    """
+    import polars as pl
+
+    matrix_path = processed_dir / "coverage_matrix.parquet"
+    if not matrix_path.exists():
+        return []
+
+    df = pl.read_parquet(str(matrix_path))
+    rows = []
+    for r in df.to_dicts():
+        rows.append(
+            SourceRow(
+                source=str(r.get("source", "")),
+                description=str(r.get("description", "")),
+                min_season=r.get("min_season"),
+                max_season=r.get("max_season"),
+                n_seasons=int(r.get("n_seasons", 0) or 0),
+                n_rows=int(r.get("n_rows", 0) or 0),
+                available=bool(r.get("available", False)),
+                error=str(r.get("error", "") or ""),
+                notes=str(r.get("notes", "") or ""),
+            )
+        )
+    return rows
