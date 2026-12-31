@@ -1,0 +1,45 @@
+# Local CPU Compute Profile
+# For development and training on a CPU-only or Apple Silicon machine
+# where MPS is not desired or available.
+
+profile: local_cpu
+description: "Local CPU execution — conservative memory, moderate parallelism"
+
+hardware:
+  device: cpu
+  gpu_enabled: false
+  mps_enabled: false
+  cuda_enabled: false
+
+parallelism:
+  n_jobs: 4                  # parallel CPU workers for sklearn/joblib
+  dataloader_workers: 0      # torch DataLoader workers (0 = main process)
+  polars_threads: null       # null = let Polars auto-detect
+
+memory:
+  duckdb_memory_limit: "8GB"
+  polars_max_memory: 0       # 0 = unlimited
+  batch_size_rows: 100000    # rows per processing chunk
+  max_pbp_seasons_in_memory: 5
+
+training:
+  lgbm_device: cpu
+  xgb_device: cpu
+  catboost_task_type: CPU
+  torch_device: cpu
+
+  # LightGBM CPU-specific
+  lgbm_num_threads: 4
+  lgbm_tree_learner: serial
+
+  # Hyperparameter search budget
+  optuna_n_trials: 50
+  optuna_timeout_seconds: 3600  # 1 hour max
+
+data_loading:
+  use_lazy_polars: true          # use scan_parquet instead of read_parquet
+  cache_standardized: true
+  cache_features: true
+
+logging:
+  profile_data_ops: false        # set true to time each ingestion step

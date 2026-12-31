@@ -1,0 +1,52 @@
+# Half-PPR Fantasy Scoring Rules
+# 0.5 points per reception — the most common modern league format.
+
+format: half_ppr
+description: "Half-PPR scoring — 0.5 points per reception"
+
+passing:
+  yards_per_point: 25
+  touchdown_points: 4
+  interception_points: -2
+  two_point_conversion_points: 2
+  sack_points: 0
+
+rushing:
+  yards_per_point: 10
+  touchdown_points: 6
+  two_point_conversion_points: 2
+
+receiving:
+  yards_per_point: 10
+  touchdown_points: 6
+  reception_points: 0.5    # KEY: half-PPR bonus
+  two_point_conversion_points: 2
+
+fumbles:
+  fumble_lost_points: -2
+
+kicking:
+  pat_made_points: 1
+  pat_missed_points: -1
+  fg_0_to_19_points: 3
+  fg_20_to_29_points: 3
+  fg_30_to_39_points: 3
+  fg_40_to_49_points: 4
+  fg_50_plus_points: 5
+  fg_missed_points: -1
+
+defense_st:
+  sack_points: 1
+  interception_points: 2
+  fumble_recovery_points: 2
+  safety_points: 2
+  defensive_td_points: 6
+  blocked_kick_points: 2
+  return_td_points: 6
+  points_allowed_0: 10
+  points_allowed_1_6: 7
+  points_allowed_7_13: 4
+  points_allowed_14_17: 1
+  points_allowed_18_27: 0
+  points_allowed_28_34: -1
+  points_allowed_35_plus: -4

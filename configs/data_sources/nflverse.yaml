@@ -1,0 +1,107 @@
+# nflverse / nfl_data_py Data Source Configuration
+# Provider: nflverse (https://github.com/nflverse)
+# Python interface: nfl_data_py (https://github.com/cooperdff/nfl_data_py)
+# This is the primary free data source for the NFL Intelligence Engine.
+
+name: nflverse
+provider: nflverse / nfl_data_py
+url: https://github.com/nflverse/nflverse-data
+python_package: nfl_data_py
+python_package_url: https://github.com/cooperdff/nfl_data_py
+
+available_seasons:
+  play_by_play: 1999
+  player_stats: 1999
+  rosters: 1920  # historical rosters via ESPN
+  schedules: 1999
+  injuries: 2009
+  draft_picks: 1980
+  combine: 1987
+  contracts: 2011
+  snap_counts: 2012
+  pfr_advstats: 2018  # Pro Football Reference advanced stats
+  nextgen_stats: 2016  # basic NGS (not full tracking)
+  ftn_charting: 2022  # FTN Data charting (limited free tier)
+
+data_granularity:
+  - play   # play-by-play (most granular)
+  - game   # player/team game-level aggregates
+  - season # season-level summaries
+
+fields:
+  play_by_play:
+    description: "Every offensive snap since 1999 with ~400 columns including EPA, WPA, CPOE, air yards, route concepts where available"
+    key_fields: [play_id, game_id, posteam, defteam, passer_player_id, rusher_player_id, receiver_player_id, epa, wpa, cpoe, air_yards, yards_after_catch, success, down, ydstogo, yardline_100, game_seconds_remaining]
+    update_frequency: "Within ~24h of game completion"
+
+  player_stats:
+    description: "Weekly and season player statistics aggregated from play-by-play"
+    key_fields: [player_id, player_display_name, position, season, week, completions, attempts, passing_yards, passing_tds, interceptions, carries, rushing_yards, rushing_tds, targets, receptions, receiving_yards, receiving_tds, fantasy_points, fantasy_points_ppr]
+    update_frequency: "Within ~24h of game completion"
+
+  rosters:
+    description: "Weekly roster snapshots including depth chart, age, experience"
+    key_fields: [player_id, player_name, team, position, depth_chart_position, jersey_number, season, week, status, birth_date, college, years_exp]
+    update_frequency: "Weekly during season"
+
+  schedules:
+    description: "Game schedules with results, stadium, weather surface"
+    key_fields: [game_id, season, week, game_type, home_team, away_team, home_score, away_score, stadium, surface, roof, temp, wind, spread_line, total_line]
+    update_frequency: "Weekly"
+
+  injuries:
+    description: "Official NFL injury reports (Thu/Fri/Sat/game-status designations)"
+    key_fields: [season, week, team, player_id, full_name, position, report_primary_injury, practice_primary_injury, practice_status, report_status, date_modified]
+    update_frequency: "Thu/Fri/Sat/Sun during season"
+
+  draft_picks:
+    description: "NFL draft picks with draft position, college stats, combine"
+    update_frequency: "Annual (post-draft)"
+
+  combine:
+    description: "NFL Combine measurements and testing results"
+    key_fields: [player_id, player_name, pos, school, ht, wt, forty, vertical, broad_jump, cone, shuttle, bench]
+    update_frequency: "Annual (post-combine)"
+
+  snap_counts:
+    description: "Offensive and defensive snap counts by player per game"
+    key_fields: [player, pfr_player_id, position, team, opponent, game_id, season, week, offense_snaps, offense_pct, defense_snaps, defense_pct, st_snaps, st_pct]
+    update_frequency: "Within ~24h of game completion"
+
+  nextgen_stats:
+    description: "Selected NGS metrics (speed, separation, efficiency) via nflverse partnership"
+    availability_note: "Full player tracking not available; aggregated metrics only"
+    update_frequency: "Weekly during season"
+
+licensing:
+  license: MIT
+  commercial_use: true
+  redistribution: true
+  requires_attribution: true
+  attribution: "Data provided by nflverse (https://github.com/nflverse)"
+
+access_restrictions:
+  requires_api_key: false
+  requires_authentication: false
+  rate_limited: false
+  robots_txt_compliant: true
+  scraping_permitted: "N/A — uses official data releases via GitHub/CDN"
+
+known_limitations:
+  - "Play-by-play route concepts only available for seasons with FTN or NGS charting data"
+  - "Coverage type (man/zone) not reliably available from play-by-play alone"
+  - "Snap counts only available from 2012 onward"
+  - "Injury report data quality varies by team; not all teams update promptly"
+  - "Player IDs differ across providers (nflverse uses GSIS IDs; must map to PFR, ESPN, Sleeper IDs)"
+  - "Advanced tracking (exact routes, separation distances) requires PFF or NGS partnership"
+  - "Some historical play-by-play records have missing or inconsistent player IDs pre-2010"
+
+data_volume_estimate:
+  play_by_play_per_season_rows: 50000
+  play_by_play_total_rows: 1300000  # 26 seasons approx
+  player_stats_per_season_rows: 5000
+  parquet_size_per_season_mb: 15
+
+integration_priority: 1  # Highest — this is the primary free source
+validation_status: verified_free
+last_verified: "2024-12-01"

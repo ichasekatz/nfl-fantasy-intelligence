@@ -1,0 +1,84 @@
+# Environment
+.env
+.env.local
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Data — raw and processed data should NOT be committed
+data/raw/
+data/standardized/
+data/processed/
+data/features/
+data/predictions/
+data/model_outputs/
+data/model_performance/
+# Keep placeholder files
+!data/**/.gitkeep
+
+# ML artifacts
+mlruns/
+*.pkl
+*.joblib
+*.pt
+*.pth
+*.onnx
+models/
+
+# DuckDB
+*.db
+*.duckdb
+
+# Parquet (data files, not schema samples)
+*.parquet
+
+# uv
+.python-version
+uv.lock
+
+# Ruff / type checking
+.ruff_cache/
+.mypy_cache/
+.ty_cache/
+
+# pytest / coverage
+.pytest_cache/
+htmlcov/
+.coverage
+coverage.xml
+*.cover
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Build
+dist/
+build/
+*.egg-info/
+
+# Logs
+logs/
+*.log
+
+# Reports (generated)
+reports/generated/
+reports/figures/*.png
+reports/figures/*.pdf
+reports/figures/*.svg
+# Keep report templates
+!reports/figures/.gitkeep
+!reports/generated/.gitkeep
