@@ -108,8 +108,9 @@ class NflDatabase:
         import polars as pl
 
         self._require_connection()
-        rel = self._conn.execute(sql, params or [])
-        return pl.from_arrow(rel.arrow())
+        if params:
+            return pl.from_arrow(self._conn.execute(sql, params).to_arrow_table())
+        return pl.from_arrow(self._conn.sql(sql).to_arrow_table())
 
     def register_parquet(self, table_name: str, path: Path) -> None:
         """Register a parquet file (or glob) as a virtual DuckDB table.
