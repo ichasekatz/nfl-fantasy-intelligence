@@ -24,6 +24,7 @@ const NAV_SECTIONS = [
     items: [
       { href: "/distributions", label: "Stat Distributions", icon: "📈" },
       { href: "/predictability", label: "Predictability Lab", icon: "🎯" },
+      { href: "/predictability/heatmap", label: "Context Heatmap", icon: "🌡️" },
       { href: "/threshold", label: "Threshold Calculator", icon: "🎲" },
       { href: "/history", label: "Prediction History", icon: "📜" },
     ],

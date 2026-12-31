@@ -42,7 +42,7 @@ const GRADE_COLOR: Record<string, string> = {
 
 export default function MatchupsPage() {
   const [position, setPosition] = useState<Position>("WR");
-  const [season, setSeason] = useState(2024);
+  const [season, setSeason] = useState(2026);
   const [week, setWeek] = useState(1);
 
   const { data, isLoading, isError } = useQuery<MatchupResponse>({
@@ -83,7 +83,7 @@ export default function MatchupsPage() {
         <label style={{ fontSize: 13, color: "var(--text-muted)", display: "flex", gap: 6, alignItems: "center" }}>
           Season
           <select className="input-field" value={season} onChange={(e) => setSeason(Number(e.target.value))}>
-            {[2024, 2023, 2022, 2021, 2020].map((s) => <option key={s} value={s}>{s}</option>)}
+            {[2026, 2025, 2024, 2023, 2022, 2021, 2020].map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
         <label style={{ fontSize: 13, color: "var(--text-muted)", display: "flex", gap: 6, alignItems: "center" }}>

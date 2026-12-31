@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, type Position, type ScoringFormat, type PlayerProjection } from "@/lib/api";
 import PosBadge from "@/components/PosBadge";
+import { useCurrentSeason } from "@/lib/useCurrentSeason";
 
 const POSITIONS: Position[] = ["QB", "RB", "WR", "TE"];
 const FORMATS: { value: ScoringFormat; label: string }[] = [
@@ -13,20 +14,23 @@ const FORMATS: { value: ScoringFormat; label: string }[] = [
 ];
 
 export default function ProjectionsPage() {
+  const currentSeason = useCurrentSeason();
   const [position, setPosition] = useState<Position | "ALL">("ALL");
   const [format, setFormat] = useState<ScoringFormat>("half_ppr");
-  const [season, setSeason] = useState(2024);
-  const [week, setWeek] = useState(18);
+  const [season, setSeason] = useState<number | null>(null);
+  const [week, setWeek] = useState<number | null>(null);
+  const activeSeason = season ?? currentSeason.season;
+  const activeWeek = week ?? currentSeason.week;
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["projections", position, format, season, week, page],
+    queryKey: ["projections", position, format, activeSeason, activeWeek, page],
     queryFn: () =>
       api.projections({
         position: position === "ALL" ? undefined : position,
-        season,
-        week,
+        season: activeSeason,
+        week: activeWeek,
         format,
         page,
         page_size: 50,
@@ -72,17 +76,17 @@ export default function ProjectionsPage() {
         {/* Season/week */}
         <select
           className="select-field"
-          value={season}
+          value={activeSeason}
           onChange={(e) => { setSeason(Number(e.target.value)); setPage(1); }}
         >
-          {[2024, 2023, 2022, 2021, 2020].map((s) => (
+          {[2026, 2025, 2024, 2023, 2022, 2021, 2020].map((s) => (
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
 
         <select
           className="select-field"
-          value={week}
+          value={activeWeek}
           onChange={(e) => { setWeek(Number(e.target.value)); setPage(1); }}
         >
           {Array.from({ length: 18 }, (_, i) => i + 1).map((w) => (

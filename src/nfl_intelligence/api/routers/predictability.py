@@ -89,3 +89,73 @@ async def get_predictability(
     ]
 
     return PredictabilityResponse(rows=rows, total=len(rows))
+
+
+class HeatmapRow(BaseModel):
+    player_name: str
+    stat_col: str
+    context_dim: str
+    context_value: str
+    n_obs: int
+    mae: float
+    skill_score: float
+    bias: float
+    is_reliable: bool
+
+
+class HeatmapResponse(BaseModel):
+    rows: list[HeatmapRow]
+    stat_col: str
+    context_dim: str
+
+
+@router.get("/heatmap", response_model=HeatmapResponse)
+async def get_predictability_heatmap(
+    stat_col: Annotated[str, Query()] = "receiving_yards",
+    context_dim: Annotated[str, Query()] = "coverage_bucket",
+    min_obs: Annotated[int, Query(ge=1)] = 10,
+) -> HeatmapResponse:
+    """Return conditional predictability heatmap data."""
+    import polars as pl
+
+    cache = _repo_root / "data" / "processed" / "prediction_history.parquet"
+    if not cache.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="No prediction history. Run the benchmark pipeline first.",
+        )
+
+    df = pl.read_parquet(str(cache))
+
+    if stat_col not in df.columns:
+        raise HTTPException(status_code=422, detail=f"stat_col '{stat_col}' not in prediction history.")
+
+    actual_col = "actual"
+    predicted_col = "predicted"
+    if actual_col not in df.columns or predicted_col not in df.columns:
+        raise HTTPException(status_code=422, detail="Prediction history missing 'actual' or 'predicted' columns.")
+
+    from nfl_intelligence.player_models.conditional_predictability import ConditionalPredictabilityAnalyzer
+
+    analyzer = ConditionalPredictabilityAnalyzer(df, min_obs=min_obs)
+    name_col = "player_display_name" if "player_display_name" in df.columns else "player_name"
+    cells = analyzer.build_heatmap(name_col, stat_col, context_dim, actual_col, predicted_col)  # type: ignore[arg-type]
+
+    return HeatmapResponse(
+        rows=[
+            HeatmapRow(
+                player_name=c.player_name,
+                stat_col=c.stat_col,
+                context_dim=c.context_dim,
+                context_value=c.context_value,
+                n_obs=c.n_obs,
+                mae=c.mae,
+                skill_score=c.skill_score,
+                bias=c.bias,
+                is_reliable=c.is_reliable,
+            )
+            for c in cells
+        ],
+        stat_col=stat_col,
+        context_dim=context_dim,
+    )

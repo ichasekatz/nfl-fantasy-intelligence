@@ -1,3 +1,7 @@
+from nfl_intelligence.player_models.conditional_predictability import (
+    ConditionalPredictabilityAnalyzer,
+    HeatmapCell,
+)
 from nfl_intelligence.player_models.individual_stat_models import (
     IndividualStatModelRegistry,
     ModelSpec,
@@ -17,6 +21,8 @@ from nfl_intelligence.player_models.threshold_engine import (
 )
 
 __all__ = [
+    "ConditionalPredictabilityAnalyzer",
+    "HeatmapCell",
     "IndividualStatModelRegistry",
     "ModelSpec",
     "PredictabilityLab",
