@@ -45,6 +45,8 @@ pages = {
     # ── Predictability ────────────────────────────────────────────────
     "🎯 Predictability Lab": "predictability",
     "🎲 Threshold Calculator": "threshold_calculator",
+    # ── Simulation ────────────────────────────────────────────────────
+    "🎰 Game Simulation": "game_simulation",
     # ── Market Research ───────────────────────────────────────────────
     "📈 Market Monitor": "market_monitor",
     # ── Data ──────────────────────────────────────────────────────────
