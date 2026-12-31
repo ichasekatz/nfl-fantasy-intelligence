@@ -178,6 +178,32 @@ class TestGameContextEndpoints:
         assert body["weather_impact_level"] == "none"
 
 
+class TestWeeklySummaryReport:
+    def test_weekly_summary_returns_200(self):
+        resp = client.get("/reports/weekly-summary?season=2024&week=10")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "matchups" in body
+        assert "season" in body and body["season"] == 2024
+        assert "week" in body and body["week"] == 10
+        assert len(body["matchups"]) > 0
+
+    def test_weekly_summary_matchup_has_multipliers(self):
+        resp = client.get("/reports/weekly-summary?season=2024&week=10")
+        body = resp.json()
+        m = body["matchups"][0]
+        assert "qb_multiplier" in m
+        assert "wr_multiplier" in m
+        assert "rb_multiplier" in m
+        assert 0.5 < m["qb_multiplier"] < 1.5
+
+    def test_weekly_summary_has_disclaimer(self):
+        resp = client.get("/reports/weekly-summary")
+        body = resp.json()
+        assert "disclaimer" in body
+        assert len(body["disclaimer"]) > 20
+
+
 class TestThresholdWithInjury:
     def test_threshold_prob_with_injury_designation(self):
         resp = client.get(

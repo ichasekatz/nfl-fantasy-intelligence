@@ -196,3 +196,105 @@ async def generate_calibration_report_endpoint(
         files=[str(p) for p in result_paths.values()],
         message=f"Generated calibration report for {position}, {len(rows)} rows.",
     )
+
+
+class GameContextSummary(BaseModel):
+    team: str
+    opponent: str
+    point_spread: float
+    win_probability: float
+    game_script: str
+    temperature_f: float | None = None
+    wind_mph: float | None = None
+    is_dome: bool = False
+    weather_impact: str = "none"
+    qb_multiplier: float
+    wr_multiplier: float
+    rb_multiplier: float
+    k_multiplier: float
+
+
+class WeeklySummaryReport(BaseModel):
+    season: int
+    week: int
+    generated_at: str
+    matchups: list[GameContextSummary]
+    disclaimer: str
+
+
+@router.get("/weekly-summary", response_model=WeeklySummaryReport)
+async def get_weekly_summary(
+    season: Annotated[int, Query(ge=1999, le=2030)] = 2024,
+    week: Annotated[int, Query(ge=1, le=22)] = 1,
+    temperature_f: Annotated[float, Query(description="Default temperature °F for outdoor games")] = 55.0,
+    wind_mph: Annotated[float, Query(description="Default wind speed mph")] = 8.0,
+) -> WeeklySummaryReport:
+    """Comprehensive pre-game weekly summary report.
+
+    Returns game-context adjustments (game script + weather multipliers)
+    for all matchups defined in the request. When no schedule data is
+    available, returns a demonstration set of matchups using provided
+    weather defaults.
+
+    This endpoint is a pure-computation research tool — it does not
+    pull live schedule data, it uses the spread and weather inputs
+    provided to illustrate the adjustment framework.
+
+    Args:
+        season: NFL season.
+        week: Week number.
+        temperature_f: Default outdoor game temperature in °F.
+        wind_mph: Default outdoor wind speed in mph.
+    """
+    import datetime
+    from nfl_intelligence.schedule.game_script import build_game_script_adjustment, apply_game_script_to_projection
+    from nfl_intelligence.weather.impact import WeatherConditions, compute_weather_adjustment, apply_weather_to_projection
+
+    # Demonstration matchup slate with realistic spreads
+    demo_matchups = [
+        ("KC", "LV", -10.5, False),
+        ("BUF", "MIA", -6.5, False),
+        ("PHI", "DAL", -3.5, False),
+        ("SF", "LAR", -7.0, True),   # SoFi dome
+        ("BAL", "CLE", -9.0, False),
+        ("DET", "GB", -4.0, False),
+        ("MIN", "CHI", -5.5, True),   # US Bank dome
+        ("CIN", "PIT", -2.5, False),
+    ]
+
+    summaries = []
+    base = 1.0
+    for team, opp, spread, dome in demo_matchups:
+        script = build_game_script_adjustment(team=team, opponent=opp, point_spread=spread)
+        conds = WeatherConditions(
+            temperature_f=temperature_f if not dome else 72.0,
+            wind_mph=wind_mph if not dome else 0.0,
+            is_dome=dome,
+        )
+        weather = compute_weather_adjustment(conds)
+        summaries.append(GameContextSummary(
+            team=team,
+            opponent=opp,
+            point_spread=spread,
+            win_probability=round(script.win_probability, 4),
+            game_script=script.expected_game_script,
+            temperature_f=temperature_f if not dome else None,
+            wind_mph=wind_mph if not dome else None,
+            is_dome=dome,
+            weather_impact=weather.impact_level,
+            qb_multiplier=round(apply_game_script_to_projection(base, "QB", script) * apply_weather_to_projection(base, "QB", weather), 4),
+            wr_multiplier=round(apply_game_script_to_projection(base, "WR", script) * apply_weather_to_projection(base, "WR", weather), 4),
+            rb_multiplier=round(apply_game_script_to_projection(base, "RB", script) * apply_weather_to_projection(base, "RB", weather), 4),
+            k_multiplier=round(apply_game_script_to_projection(base, "K", script) * apply_weather_to_projection(base, "K", weather), 4),
+        ))
+
+    return WeeklySummaryReport(
+        season=season,
+        week=week,
+        generated_at=datetime.datetime.utcnow().isoformat() + "Z",
+        matchups=summaries,
+        disclaimer=(
+            "Research platform only. Multipliers are illustrative adjustments based on "
+            "historical NFL distributions. Not financial advice. No automated trading."
+        ),
+    )
