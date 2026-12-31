@@ -27,6 +27,7 @@ Methodology:
 from __future__ import annotations
 
 from dataclasses import dataclass
+import datetime as _dt
 from datetime import datetime
 
 from loguru import logger
@@ -112,7 +113,7 @@ def compute_discrepancy(
     conservative_edge = edge - 1.96 * model_std
     is_signal = net_ev > 0 and conservative_edge > 0
 
-    quote_age = (datetime.utcnow() - quote.retrieved_at).total_seconds()
+    quote_age = (_dt.datetime.now(_dt.timezone.utc).replace(tzinfo=None) - quote.retrieved_at).total_seconds()
 
     return DiscrepancyResult(
         matched=matched,
