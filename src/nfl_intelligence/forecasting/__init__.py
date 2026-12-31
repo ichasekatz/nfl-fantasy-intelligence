@@ -1,4 +1,4 @@
-"""Forecasting module: baseline models, LightGBM, XGBoost, CatBoost."""
+"""Forecasting module: baseline models, LightGBM, XGBoost, CatBoost, quantile, confidence."""
 
 from __future__ import annotations
 
@@ -10,14 +10,26 @@ from nfl_intelligence.forecasting.baselines import (
     RollingMeanBaseline,
 )
 from nfl_intelligence.forecasting.catboost_forecaster import CatBoostForecaster
+from nfl_intelligence.forecasting.model_confidence import (
+    ConfidenceReport,
+    ModelConfidenceAssessor,
+)
+from nfl_intelligence.forecasting.quantile_forecaster import (
+    PredictiveDistribution,
+    QuantileForecaster,
+)
 from nfl_intelligence.forecasting.xgboost_forecaster import XGBoostForecaster
 
 __all__ = [
     "CatBoostForecaster",
+    "ConfidenceReport",
     "ExponentiallyWeightedBaseline",
     "HistoricalMeanBaseline",
     "LastGameBaseline",
+    "ModelConfidenceAssessor",
     "PositionMeanBaseline",
+    "PredictiveDistribution",
+    "QuantileForecaster",
     "RollingMeanBaseline",
     "XGBoostForecaster",
 ]

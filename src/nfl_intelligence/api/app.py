@@ -19,7 +19,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from nfl_intelligence.api.routers import projections, players, predictability as pred_router
+from nfl_intelligence.api.routers import projections, players, predictability as pred_router, data_quality
 
 app = FastAPI(
     title="NFL Fantasy Intelligence API",
@@ -38,6 +38,7 @@ app.add_middleware(
 app.include_router(projections.router)
 app.include_router(players.router)
 app.include_router(pred_router.router)
+app.include_router(data_quality.router)
 
 _repo_root = Path(__file__).parents[4]
 _reports = _repo_root / "reports" / "generated"
