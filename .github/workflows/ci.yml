@@ -39,3 +39,23 @@ jobs:
         with:
           file: coverage.xml
           fail_ci_if_error: false
+
+  frontend:
+    name: Next.js Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build
+        env:
+          # Build with placeholder URL; real URL set in Vercel dashboard
+          NEXT_PUBLIC_API_URL: https://placeholder.onrender.com

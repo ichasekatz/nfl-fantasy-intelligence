@@ -27,9 +27,17 @@ app = FastAPI(
     version="0.2.0",
 )
 
+import os as _os_cors
+
+_cors_origins_env = _os_cors.environ.get("CORS_ORIGINS", "")
+_cors_origins = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+] + [o.strip() for o in _cors_origins_env.split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -41,8 +49,12 @@ app.include_router(pred_router.router)
 app.include_router(data_quality.router)
 app.include_router(season_info.router)
 
+import os as _os
+
 _repo_root = Path(__file__).parents[4]
-_reports = _repo_root / "reports" / "generated"
+# In production (Render), DATA_DIR env var points to the persistent disk mount
+_data_root = Path(_os.environ.get("DATA_DIR", str(_repo_root / "data")))
+_reports = Path(_os.environ.get("REPORTS_DIR", str(_repo_root / "reports" / "generated")))
 
 
 # ── request / response models ───────────────────────────────────────────────
@@ -159,9 +171,8 @@ def _load_features_for_week(position: str, season: int, week: int) -> Any:
     from nfl_intelligence.ingestion import NflverseIngester, NflverseStandardizer
     from nfl_intelligence.feature_store.temporal_features import TemporalFeatureEngine
 
-    data_root = _repo_root / "data"
     try:
-        ingester = NflverseIngester(data_root=data_root)
+        ingester = NflverseIngester(data_root=_data_root)
         std = NflverseStandardizer()
         raw = ingester.fetch_weekly_stats([season - 2, season - 1, season])
         df_std = std.standardize_weekly_stats(raw)
@@ -230,9 +241,8 @@ async def get_rankings(req: RankingsRequest) -> RankingsResponse:
     }
     target = target_col_map[req.scoring_format]
 
-    data_root = _repo_root / "data"
     try:
-        ingester = NflverseIngester(data_root=data_root)
+        ingester = NflverseIngester(data_root=_data_root)
         std_obj = NflverseStandardizer()
         seasons = [req.season - 2, req.season - 1, req.season]
         raw = ingester.fetch_weekly_stats(seasons)

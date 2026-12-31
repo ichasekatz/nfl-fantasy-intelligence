@@ -1,0 +1,72 @@
+# Deploy NFL Fantasy Intelligence as a Permanently Accessible Website
+
+I want my `nfl-fantasy-intelligence` project to function as a real, publicly accessible website, similar to my existing Fantasy Analytics website.
+
+Currently, I must manually run:
+
+- `uv run streamlit run dashboard/app.py`
+- `uv run uvicorn nfl_intelligence.api.app:app --reload --port 8000`
+- `cd web && npm run dev`
+
+I do not want to run these commands every time I use the website.
+
+**My goal is a persistent online website that works even when my Mac is turned off and no local Python scripts are running.**
+
+## Requirements
+
+1. Inspect the existing repository, including the Next.js frontend, FastAPI backend, database, model artifacts, and prediction pipelines.
+
+2. Inspect my existing Fantasy Analytics website's deployment configuration, if accessible, and determine whether the same hosting setup would work.
+
+3. Prepare the Next.js frontend for production deployment, preferably using Vercel if appropriate.
+
+4. Prepare the FastAPI backend for persistent hosting using Render, Railway, or another suitable provider.
+
+5. Determine whether the backend needs to run continuously or whether some functionality can use stored precomputed predictions through a serverless API.
+
+6. Make sure the deployed website can access all historical NFL statistics, player predictions, model accuracy metrics, predictability rankings, defensive matchup data, and other implemented functionality.
+
+7. Store persistent datasets and model outputs in appropriate hosted storage. Do not rely on local Mac filesystem paths in production.
+
+8. Separate expensive model training from online prediction retrieval. The website should continue functioning even when model training is not running.
+
+9. Configure secure environment variables, CORS, API addresses, production builds, and appropriate caching.
+
+10. Implement automatic data updates when appropriate, including new NFL games, statistics, injury reports, and available market data.
+
+11. Implement health checks, deployment logs, error handling, and monitoring.
+
+12. Ensure the website is mobile-friendly and responsive.
+
+13. Add deployment documentation and automated GitHub deployment workflows where appropriate.
+
+14. Keep the existing local development commands working.
+
+15. Do not change, remove, or simplify existing machine learning functionality.
+
+16. Do not publicly expose licensed datasets, proprietary model artifacts, API credentials, or restricted information.
+
+17. Investigate free or low-cost hosting options first, and provide an estimated monthly operating cost before recommending paid infrastructure.
+
+18. Do not purchase hosting, connect paid services, change DNS, or publish the website without my authorization.
+
+## Deployment Verification
+
+Once configured, verify:
+
+- The production frontend builds successfully.
+- The backend imports and runs in production mode.
+- The frontend can communicate with the production backend.
+- Historical data can be retrieved.
+- Player predictions display correctly.
+- API endpoints work.
+- Database and model storage persist across restarts.
+- The website does not rely on my Mac being online.
+
+If the hosting service requires my account authentication or authorization, prepare everything possible and clearly identify the exact steps I need to complete.
+
+## Final Objective
+
+I want the NFL Fantasy Intelligence website to be accessible 24/7 from a normal public web address, without starting Streamlit, FastAPI, or Next.js on my own computer.
+
+Use the existing Next.js website as the primary public interface, preserve Streamlit as an optional local research dashboard, and build reliable production infrastructure around the existing Python prediction system.

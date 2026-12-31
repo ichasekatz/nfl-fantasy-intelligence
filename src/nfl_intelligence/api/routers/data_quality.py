@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-router = APIRouter(prefix="/data-quality", tags=["data-quality"])
+from nfl_intelligence.api.paths import processed_dir
 
-_repo_root = Path(__file__).parents[6]
+router = APIRouter(prefix="/data-quality", tags=["data-quality"])
 
 
 class SeasonCoverage(BaseModel):
@@ -34,7 +32,7 @@ async def get_data_quality() -> DataQualityResponse:
     import polars as pl
     from nfl_intelligence.ingestion.season_validation import validate_all_seasons, report_to_dataframe
 
-    cache = _repo_root / "data" / "processed" / "standardized_weekly_stats.parquet"
+    cache = processed_dir / "standardized_weekly_stats.parquet"
     if not cache.exists():
         raise HTTPException(
             status_code=404,

@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Query, HTTPException
 from pydantic import BaseModel
 
-router = APIRouter(prefix="/projections", tags=["projections"])
+from nfl_intelligence.api.paths import processed_dir
 
-_repo_root = Path(__file__).parents[6]
+router = APIRouter(prefix="/projections", tags=["projections"])
 
 
 class ProjectionRow(BaseModel):
@@ -52,8 +51,7 @@ async def get_projections(
     """
     import polars as pl
 
-    data_root = _repo_root / "data"
-    cache_path = data_root / "processed" / "standardized_weekly_stats.parquet"
+    cache_path = processed_dir / "standardized_weekly_stats.parquet"
 
     if not cache_path.exists():
         raise HTTPException(

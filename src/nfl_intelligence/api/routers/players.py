@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Query, HTTPException, Path as FPath
 from pydantic import BaseModel
 
-router = APIRouter(prefix="/players", tags=["players"])
+from nfl_intelligence.api.paths import processed_dir
 
-_repo_root = Path(__file__).parents[6]
+router = APIRouter(prefix="/players", tags=["players"])
 
 
 class PlayerSummary(BaseModel):
@@ -60,7 +59,7 @@ async def search_players(
     """Search players by name."""
     import polars as pl
 
-    cache = _repo_root / "data" / "processed" / "standardized_weekly_stats.parquet"
+    cache = processed_dir / "standardized_weekly_stats.parquet"
     if not cache.exists():
         return PlayerSearchResponse(players=[], total=0)
 
@@ -108,7 +107,7 @@ async def get_player(
     """Return full player detail with weekly stats."""
     import polars as pl
 
-    cache = _repo_root / "data" / "processed" / "standardized_weekly_stats.parquet"
+    cache = processed_dir / "standardized_weekly_stats.parquet"
     if not cache.exists():
         raise HTTPException(status_code=503, detail="No data cached. Run update_historical_data.py.")
 

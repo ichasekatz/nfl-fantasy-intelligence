@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: nfl-intelligence-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.api
+    plan: free  # 512 MB RAM, spins down after 15min idle
+    # Upgrade to "starter" ($7/mo) for always-on + persistent disk
+    disk:
+      name: nfl-data
+      mountPath: /app/data
+      sizeGB: 10
+    envVars:
+      - key: DATA_DIR
+        value: /app/data
+      - key: REPORTS_DIR
+        value: /app/reports
+      - key: PYTHONUNBUFFERED
+        value: "1"
+    healthCheckPath: /health
+    autoDeploy: true

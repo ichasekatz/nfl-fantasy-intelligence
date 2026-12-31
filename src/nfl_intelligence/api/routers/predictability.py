@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Query, HTTPException
 from pydantic import BaseModel
 
-router = APIRouter(prefix="/predictability", tags=["predictability"])
+from nfl_intelligence.api.paths import processed_dir
 
-_repo_root = Path(__file__).parents[6]
+router = APIRouter(prefix="/predictability", tags=["predictability"])
 
 
 class PredictabilityRow(BaseModel):
@@ -44,7 +43,7 @@ async def get_predictability(
     """Return predictability metrics per player-stat combination."""
     import polars as pl
 
-    cache = _repo_root / "data" / "processed" / "predictability_lab.parquet"
+    cache = processed_dir / "predictability_lab.parquet"
     if not cache.exists():
         raise HTTPException(
             status_code=404,
@@ -118,7 +117,7 @@ async def get_predictability_heatmap(
     """Return conditional predictability heatmap data."""
     import polars as pl
 
-    cache = _repo_root / "data" / "processed" / "prediction_history.parquet"
+    cache = processed_dir / "prediction_history.parquet"
     if not cache.exists():
         raise HTTPException(
             status_code=404,
