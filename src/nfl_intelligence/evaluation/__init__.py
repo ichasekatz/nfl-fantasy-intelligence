@@ -1,7 +1,15 @@
-"""Evaluation module: walk-forward backtesting and metrics."""
+"""Evaluation module: walk-forward backtesting, metrics, model vs market."""
 
 from __future__ import annotations
 
+from nfl_intelligence.evaluation.model_vs_market import (
+    ComparisonReport,
+    ModelMarketRecord,
+    brier_score,
+    brier_skill_score,
+    compare_model_vs_market,
+    log_loss,
+)
 from nfl_intelligence.evaluation.backtesting import (
     BacktestResult,
     WalkForwardBacktester,
@@ -18,6 +26,12 @@ from nfl_intelligence.evaluation.metrics import (
 )
 
 __all__ = [
+    "ComparisonReport",
+    "ModelMarketRecord",
+    "brier_score",
+    "brier_skill_score",
+    "compare_model_vs_market",
+    "log_loss",
     "WalkForwardSplit",
     "WalkForwardBacktester",
     "BacktestResult",
