@@ -33,6 +33,7 @@ from nfl_intelligence.api.routers import (
     refresh as refresh_router,
     reports as reports_router,
 )
+from nfl_intelligence.api.routers import optimizer as optimizer_router
 
 app = FastAPI(
     title="NFL Fantasy Intelligence API",
@@ -68,6 +69,7 @@ app.include_router(paper_trading.router)
 app.include_router(calibration_router.router)
 app.include_router(refresh_router.router)
 app.include_router(reports_router.router)
+app.include_router(optimizer_router.router)
 
 import os as _os
 

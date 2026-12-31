@@ -178,6 +178,45 @@ class TestGameContextEndpoints:
         assert body["weather_impact_level"] == "none"
 
 
+DEMO_SLATE = [
+    {"player_id": f"P{i:02d}", "player_name": f"Player {i}", "position": pos,
+     "team": f"T{i%8:02d}", "salary": 5000 + i * 300, "projected_points": pts - i * 0.3}
+    for i, (pos, pts) in enumerate([
+        ("QB", 24), ("QB", 22), ("RB", 15), ("RB", 14), ("RB", 13),
+        ("WR", 13), ("WR", 12), ("WR", 11), ("WR", 10), ("TE", 11),
+        ("TE", 10), ("DST", 9), ("DST", 8),
+    ])
+]
+
+
+class TestOptimizerEndpoints:
+    def test_lineup_returns_200(self):
+        resp = client.post("/optimizer/lineup", json=DEMO_SLATE)
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "players" in body
+        assert "total_projected_points" in body
+        assert "disclaimer" in body
+
+    def test_lineup_valid(self):
+        resp = client.post("/optimizer/lineup", json=DEMO_SLATE)
+        body = resp.json()
+        assert body["is_valid"], body.get("validation_error")
+
+    def test_lineup_nine_players(self):
+        resp = client.post("/optimizer/lineup", json=DEMO_SLATE)
+        body = resp.json()
+        if body["is_valid"]:
+            assert len(body["players"]) == 9
+
+    def test_slate_summary_returns_200(self):
+        resp = client.post("/optimizer/slate-summary", json=DEMO_SLATE)
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "total_players" in body
+        assert "by_position" in body
+
+
 class TestAdjustedProjectionEndpoint:
     def test_adjusted_projection_returns_200(self):
         resp = client.post(
