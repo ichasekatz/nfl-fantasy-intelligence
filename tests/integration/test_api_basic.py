@@ -180,13 +180,16 @@ class TestGameContextEndpoints:
 
 DEMO_SLATE = [
     {"player_id": f"P{i:02d}", "player_name": f"Player {i}", "position": pos,
-     "team": f"T{i%8:02d}", "salary": 5000 + i * 300, "projected_points": pts - i * 0.3}
+     "team": f"T{i%8:02d}", "salary": 4000, "projected_points": pts - i * 0.1}
     for i, (pos, pts) in enumerate([
-        ("QB", 24), ("QB", 22), ("RB", 15), ("RB", 14), ("RB", 13),
-        ("WR", 13), ("WR", 12), ("WR", 11), ("WR", 10), ("TE", 11),
-        ("TE", 10), ("DST", 9), ("DST", 8),
+        # QB x2, RB x4, WR x5, TE x3, DST x3 — fixed salary avoids cap issues
+        ("QB", 24), ("QB", 22),
+        ("RB", 15), ("RB", 14), ("RB", 13), ("RB", 12),
+        ("WR", 13), ("WR", 12), ("WR", 11), ("WR", 10), ("WR", 9),
+        ("TE", 11), ("TE", 10), ("TE", 9),
+        ("DST", 9), ("DST", 8), ("DST", 7),
     ])
-]
+]  # 9 slots × $4,000 = $36,000 — well under $50k cap
 
 
 class TestOptimizerEndpoints:
