@@ -1,0 +1,46 @@
+# Mandatory Complete Historical NFL Data Integration — All Seasons, Including 2026 and Beyond
+
+## Priority: AFTER current betting/market research expansion
+
+## Goal
+Use every reliably available NFL season, from earliest historical records through 2026+.
+Different sources have different coverage — maximize each source's history.
+
+## Key Requirements
+
+1. Auto-discover earliest/latest available season per source (nflverse, nflfastR, PFR, NGS, FTN, PFF, etc.)
+2. Incremental ingestion — don't re-download existing data
+3. Season completeness validation (games, players, play-by-play)
+4. Historical source coverage matrix (Season x Source x Availability heatmap)
+5. Point-in-time correctness for ALL historical predictions
+
+## Model Configurations for Different Historical Eras
+- Model A: Long-history basic stats (earliest available → present)
+- Model B: Play-by-play (all seasons with pbp data)
+- Model C: Advanced charting (FTN/PFF era)
+- Model D: Player tracking (NGS era)
+- Model E: Adaptive ensemble using era-appropriate models
+
+## Automatic Current Season Updates
+- Auto-detect current NFL season
+- Incremental weekly ingestion
+- Injury/roster/weather updates on appropriate cadence
+
+## Data Sources to Probe for Historical Coverage
+- nflverse weekly stats: check available seasons
+- nfl_data_py play-by-play: earliest available
+- nflverse snap counts: earliest available
+- nflverse injuries: earliest available
+- nflverse rosters: earliest available
+- nflverse schedules: games.csv coverage
+- Pro Football Reference (scraping terms must be verified)
+- NFL Next Gen Stats (NGS): available through nflverse
+
+## Execute (after betting roadmap)
+1. Probe each source for min/max season
+2. Build coverage matrix
+3. Extend ingestion to all permitted seasons
+4. Implement incremental season updates
+5. Historical era feature engineering
+6. Validate completeness
+7. Update dashboard data quality view
