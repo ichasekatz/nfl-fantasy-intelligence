@@ -16,7 +16,7 @@ without verifying each provider's current API terms of service.
 from __future__ import annotations
 
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Query
@@ -116,7 +116,7 @@ async def get_contracts(
         "Research use only. Not investment advice. "
         "Verify settlement rules before comparing to model probabilities."
     )
-    now_str = datetime.utcnow().isoformat() + "Z"
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     kalshi_key = os.environ.get("KALSHI_API_KEY", "")
     if kalshi_key and provider in (None, "kalshi"):
