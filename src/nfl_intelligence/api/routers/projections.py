@@ -141,3 +141,47 @@ async def get_projections(
         ))
 
     return ProjectionsResponse(players=rows, total=total, page=page, page_size=page_size, season=season, week=week)
+
+
+class GameScriptResponse(BaseModel):
+    team: str
+    opponent: str
+    point_spread: float
+    win_probability: float
+    expected_game_script: str
+    pass_rate_multiplier: float
+    rb_opportunity_multiplier: float
+    wr_opportunity_multiplier: float
+    note: str
+
+
+@router.get("/game-script", response_model=GameScriptResponse)
+async def get_game_script(
+    team: Annotated[str, Query(description="Team abbreviation (e.g. KC)")],
+    opponent: Annotated[str, Query(description="Opponent abbreviation")],
+    point_spread: Annotated[float, Query(description="Team's point spread (negative = favored)")] = 0.0,
+) -> GameScriptResponse:
+    """Compute pre-game script adjustment from a point spread.
+
+    Converts spread to win probability using NFL normal approximation and
+    returns opportunity multipliers per position group.
+
+    Args:
+        team: Team abbreviation.
+        opponent: Opponent abbreviation.
+        point_spread: Team's point spread (negative = favored).
+    """
+    from nfl_intelligence.schedule.game_script import build_game_script_adjustment
+
+    adj = build_game_script_adjustment(team=team, opponent=opponent, point_spread=point_spread)
+    return GameScriptResponse(
+        team=adj.team,
+        opponent=adj.opponent,
+        point_spread=adj.point_spread,
+        win_probability=adj.win_probability,
+        expected_game_script=adj.expected_game_script,
+        pass_rate_multiplier=adj.pass_rate_multiplier,
+        rb_opportunity_multiplier=adj.rb_opportunity_multiplier,
+        wr_opportunity_multiplier=adj.wr_opportunity_multiplier,
+        note=adj.note,
+    )
