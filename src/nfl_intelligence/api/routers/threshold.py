@@ -24,10 +24,14 @@ class ThresholdResult(BaseModel):
     threshold: float
     direction: str  # "over" or "under"
     prob: float
+    prob_conditional: float  # P(over | player active)
+    prob_adjusted: float     # P(over) adjusted for availability
+    play_probability: float  # P(player appears in game)
     mean: float
     std: float
     n_historical_games: int
     model: str
+    injury_designation: str
     warning: str | None = None
 
 
@@ -57,6 +61,7 @@ async def get_threshold_prob(
     season: Annotated[int, Query(ge=2016, le=2030)],
     week: Annotated[int, Query(ge=1, le=22)],
     direction: Annotated[str, Query(description="'over' or 'under'")] = "over",
+    injury_designation: Annotated[str, Query(description="Injury report designation (e.g. 'full', 'questionable', 'out')")] = "full",
 ) -> ThresholdResult:
     """Compute P(stat > threshold) or P(stat < threshold) for a player/week.
 
@@ -116,6 +121,14 @@ async def get_threshold_prob(
     else:
         prob = float(sp_stats.norm.cdf(threshold, loc=mean, scale=std))
 
+    from nfl_intelligence.forecasting.availability import (
+        AvailabilityEstimate,
+        adjust_threshold_probability,
+    )
+    availability = AvailabilityEstimate.from_designation(injury_designation, player_id=player_id)
+    adjusted = adjust_threshold_probability(prob, availability, stat_col=stat_col,
+                                            threshold=threshold, direction=direction)
+
     warning = None
     if n_hist < 5:
         warning = f"Only {n_hist} historical games — probability estimate is uncertain."
@@ -126,11 +139,15 @@ async def get_threshold_prob(
         stat_col=stat_col,
         threshold=threshold,
         direction=direction,
-        prob=round(prob, 4),
+        prob=round(adjusted.adjusted_prob, 4),
+        prob_conditional=round(prob, 4),
+        prob_adjusted=round(adjusted.adjusted_prob, 4),
+        play_probability=round(adjusted.play_probability, 4),
         mean=round(mean, 3),
         std=round(std, 3),
         n_historical_games=n_hist,
         model="ewm_gaussian",
+        injury_designation=injury_designation,
         warning=warning,
     )
 
